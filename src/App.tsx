@@ -3,7 +3,7 @@
 // ja sopivaa työntekijää klikkaamalla hänet asetetaan tekijäksi.
 
 import { useCallback, useEffect, useState } from "react";
-import { ApiVirhe, asetaTekija, haeKohteet, haeTyontekijat } from "./api";
+import { ApiVirhe, asetaTekija, haeKohteet, haeTyontekijat, nollaaDemo } from "./api";
 import KohdeKortti from "./KohdeKortti";
 import TyontekijaKortti from "./TyontekijaKortti";
 import TyontekijaLista from "./TyontekijaLista";
@@ -33,6 +33,7 @@ export default function App() {
   const [avoinTyontekijaId, setAvoinTyontekijaId] = useState<number | null>(null);
   const avoinTyontekija = tyontekijat.find((t) => t.id === avoinTyontekijaId) ?? null;
   const [uudelleenajoitusId, setUudelleenajoitusId] = useState<number | null>(null);
+  const [nollaaKaynnissa, setNollaaKaynnissa] = useState(false);
   const uudelleenajoitettava = kohteet.find((k) => k.id === uudelleenajoitusId) ?? null;
 
   // Valinta koskee vain kohteita ilman tekijää (jos kohde sai tekijän, valinta raukeaa).
@@ -64,6 +65,27 @@ export default function App() {
     return () => clearTimeout(ajastin);
   }, [ilmoitus]);
 
+  // Palauttaa esimerkkidatan alkutilaan: kaikki muutokset (tekijät, työajat,
+  // poissaolot, viestit) häviävät. Kysytään varmistus ennen nollausta.
+  async function nollaa() {
+    if (!window.confirm("Palautetaanko demo alkutilaan? Kaikki tehdyt muutokset häviävät.")) return;
+    setNollaaKaynnissa(true);
+    setAsetusVirhe(null);
+    try {
+      await nollaaDemo();
+      setValittuId(null);
+      setAvoinTyontekijaId(null);
+      setUudelleenajoitusId(null);
+      await lataaData();
+      setVirhe(null);
+      setIlmoitus("Demo palautettu alkutilaan");
+    } catch (e) {
+      setAsetusVirhe({ viesti: e instanceof ApiVirhe ? e.message : "Nollaus epäonnistui", syyt: [] });
+    } finally {
+      setNollaaKaynnissa(false);
+    }
+  }
+
   async function asetaTekijaksi(tekijaId: number) {
     if (!valittuKohde || tallentaa) return;
     setTallentaa(true);
@@ -90,8 +112,13 @@ export default function App() {
   return (
     <main>
       <header className="otsikko">
-        <h1>Päivän kohteet</h1>
-        <p className="otsikko__pvm">{paivaTanaan()}</p>
+        <div>
+          <h1>Päivän kohteet</h1>
+          <p className="otsikko__pvm">{paivaTanaan()}</p>
+        </div>
+        <button type="button" className="nappi nappi--toissijainen" onClick={nollaa} disabled={nollaaKaynnissa}>
+          {nollaaKaynnissa ? "Nollataan…" : "Nollaa demo"}
+        </button>
       </header>
       {ilmoitus && (
         <p className="ilmoitus" role="status">

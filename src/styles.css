@@ -117,7 +117,9 @@ main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
 .status--vapaa  { background: #eceae4; color: #4a4a45; }
 .status--sairas { background: #fde4e4; color: #a3201c; }
 h1 { font-size: 1.6rem; margin: 0; }
-.otsikko { margin-bottom: 20px; }
+.otsikko { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.nappi--toissijainen { background: var(--pinta); color: #1b4f91; }
+.nappi--toissijainen:hover:not(:disabled) { background: #eef3fb; }
 .otsikko__pvm { margin: 2px 0 0; color: var(--heikko); font-size: 1rem; }
 .virhe { color: #b00020; }
 

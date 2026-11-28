@@ -58,5 +58,8 @@ export const lahetaUudelleenajoitus = (kohdeId: number, ehdotukset: { pvm: strin
     json("POST", { ehdotukset }),
   );
 
+// Palauttaa demon alkutilaan (esimerkkidata luodaan uudelleen).
+export const nollaaDemo = () => kutsu<{ ok: true }>("/nollaa", { method: "POST" });
+
 export const poistaPoissaolo = (poissaoloId: number) =>
   kutsu<{ ok: true }>(`/poissaolot/${poissaoloId}`, { method: "DELETE" });
