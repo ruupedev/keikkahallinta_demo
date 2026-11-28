@@ -15,6 +15,25 @@ main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
 h1 { font-size: 1.6rem; margin: 0 0 20px; }
 .virhe { color: #b00020; }
 
+/* Statusryhmät */
+.ryhma { margin-bottom: 32px; }
+.ryhma h2 {
+  font-size: 1.1rem;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ryhma__maara {
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #e6e6e1;
+  color: var(--heikko);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.ryhma__tyhja { color: var(--heikko); margin: 0; }
+
 /* Korttiruudukko */
 .kortit {
   display: grid;

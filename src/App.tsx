@@ -4,7 +4,10 @@
 import { useEffect, useState } from "react";
 import { haeKohteet, haeTyontekijat } from "./api";
 import KohdeKortti from "./KohdeKortti";
-import type { Kohde, Tyontekija } from "./types";
+import type { Kohde, KohdeStatus, Tyontekija } from "./types";
+
+// Ryhmien järjestys näkymässä ylhäältä alas.
+const STATUKSET: KohdeStatus[] = ["Odottaa", "Käynnissä", "Valmis"];
 
 export default function App() {
   const [kohteet, setKohteet] = useState<Kohde[]>([]);
@@ -30,11 +33,27 @@ export default function App() {
       <h1>Päivän kohteet</h1>
       {lataa && <p>Ladataan…</p>}
       {virhe && <p className="virhe">Tietojen haku epäonnistui: {virhe}</p>}
-      <section className="kortit">
-        {kohteet.map((k) => (
-          <KohdeKortti key={k.id} kohde={k} tekija={tekija(k.tekija_id)} />
-        ))}
-      </section>
+      {!lataa &&
+        !virhe &&
+        STATUKSET.map((status) => {
+          const ryhma = kohteet.filter((k) => k.status === status);
+          return (
+            <section key={status} className="ryhma">
+              <h2>
+                {status} <span className="ryhma__maara">{ryhma.length}</span>
+              </h2>
+              {ryhma.length === 0 ? (
+                <p className="ryhma__tyhja">Ei kohteita.</p>
+              ) : (
+                <div className="kortit">
+                  {ryhma.map((k) => (
+                    <KohdeKortti key={k.id} kohde={k} tekija={tekija(k.tekija_id)} />
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
     </main>
   );
 }
