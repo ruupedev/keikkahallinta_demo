@@ -18,6 +18,7 @@ function tt(
     nimi,
     status,
     allergiat,
+    puhelin: null,
     tyoaika: tyoaika && status === "Töissä" ? { alku: tyoaika[0], loppu: tyoaika[1] } : null,
     viikko: [],
     poissaolot: [],

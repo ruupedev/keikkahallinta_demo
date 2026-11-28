@@ -130,6 +130,11 @@ export default function TyontekijaKortti({ tyontekija: t, kohteet, onSulje, onMu
               )}
               {t.allergiat.length > 0 && <span className="allergia">Allergia: {t.allergiat.join(", ")}</span>}
             </div>
+            {t.puhelin && (
+              <a className="tkortti__puhelin" href={`tel:${t.puhelin.replace(/\s/g, "")}`}>
+                📞 {t.puhelin}
+              </a>
+            )}
           </div>
           <button type="button" className="tkortti__sulje" onClick={() => dialogi.current?.close()} aria-label="Sulje">
             ✕

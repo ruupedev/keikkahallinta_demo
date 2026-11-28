@@ -38,11 +38,12 @@ async function lataaDemodata() {
 }
 
 // Demo on aina "tälle päivälle": jos päivälle ei ole kohteita, data luodaan uudelleen.
-// Myös vanhan muotoinen data (ei työaikoja tai asiakkaita) luodaan uudelleen.
+// Myös vanhan muotoinen data (ei työaikoja, asiakkaita tai puhelinnumeroita) luodaan uudelleen.
 async function varmistaPaivanData() {
   const { rows } = await pool().query(
     `SELECT EXISTS (SELECT 1 FROM kohteet WHERE pvm = ${TANAAN} AND asiakas_nimi IS NOT NULL)
-        AND EXISTS (SELECT 1 FROM tyoajat) AS on_dataa`,
+        AND EXISTS (SELECT 1 FROM tyoajat)
+        AND EXISTS (SELECT 1 FROM tyontekijat WHERE puhelin IS NOT NULL) AS on_dataa`,
   );
   if (!rows[0].on_dataa) await lataaDemodata();
 }
@@ -63,7 +64,7 @@ const KOHDE_KENTAT = `
 // Työntekijät Tyontekija-muodossa päivälle $1. Status lasketaan poissaoloista ja viikkorytmistä.
 function tyontekijaSql(ehto = "") {
   return `
-    SELECT t.id, t.nimi, t.allergiat,
+    SELECT t.id, t.nimi, t.allergiat, t.puhelin,
       CASE
         WHEN EXISTS (SELECT 1 FROM poissaolot p
                      WHERE p.tyontekija_id = t.id AND $1::date BETWEEN p.alku AND p.loppu) THEN 'Sairas'

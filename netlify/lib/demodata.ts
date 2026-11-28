@@ -38,14 +38,15 @@ SELECT pg_advisory_xact_lock(4242);
 DELETE FROM kohteet;
 DELETE FROM tyontekijat;  -- poistaa myös työajat ja poissaolot (ON DELETE CASCADE)
 
-INSERT INTO tyontekijat (id, nimi, allergiat) VALUES
-    (1, 'Elli Esimerkki',   '{}'),
-    (2, 'Matti Malli',      '{Koira}'),
-    (3, 'Sanna Sijainen',   '{}'),
-    (4, 'Pekka Testinen',   '{Kissa}'),
-    (5, 'Olli Oivallinen',  '{}'),
-    (6, 'Liisa Lomalainen', '{}'),
-    (7, 'Kalle Kuumeinen',  '{Koira,Kissa}');
+-- Puhelinnumerot ovat keksittyjä.
+INSERT INTO tyontekijat (id, nimi, allergiat, puhelin) VALUES
+    (1, 'Elli Esimerkki',   '{}',            '+358 50 000 0101'),
+    (2, 'Matti Malli',      '{Koira}',       '+358 50 000 0102'),
+    (3, 'Sanna Sijainen',   '{}',            '+358 50 000 0103'),
+    (4, 'Pekka Testinen',   '{Kissa}',       '+358 50 000 0104'),
+    (5, 'Olli Oivallinen',  '{}',            '+358 50 000 0105'),
+    (6, 'Liisa Lomalainen', '{}',            '+358 50 000 0106'),
+    (7, 'Kalle Kuumeinen',  '{Koira,Kissa}', '+358 50 000 0107');
 
 SELECT setval('tyontekijat_id_seq', (SELECT MAX(id) FROM tyontekijat));
 

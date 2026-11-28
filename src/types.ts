@@ -25,6 +25,7 @@ export interface Tyontekija {
   id: number;
   nimi: string;
   allergiat: Elain[];
+  puhelin: string | null;
   // Lasketaan päivälle: Sairas, jos poissaolo osuu päivälle; Töissä, jos päivälle on työaika; muuten Vapaa.
   status: TyontekijaStatus;
   tyoaika: Aikavali | null;  // päivän työaika viikkorytmistä
