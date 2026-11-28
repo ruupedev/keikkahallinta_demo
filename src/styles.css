@@ -1,10 +1,70 @@
 :root {
-  font-family: system-ui, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: #1d1d1f;
-  background: #f6f6f4;
+  background: #f4f4f1;
+
+  --pinta: #ffffff;
+  --reuna: #e3e3de;
+  --heikko: #6b6b66;
+  --varoitus: #b4540a;
+  --varoitus-tausta: #fff4e8;
 }
+
 body { margin: 0; }
-main { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
-.kohteet { list-style: none; padding: 0; }
-.kohteet li { background: #fff; border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 1.6rem; margin: 0 0 20px; }
 .virhe { color: #b00020; }
+
+/* Korttiruudukko */
+.kortit {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.kortti {
+  background: var(--pinta);
+  border: 1px solid var(--reuna);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kortti--ilman {
+  border-color: var(--varoitus);
+  background: var(--varoitus-tausta);
+}
+
+.kortti__yla { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.kortti__aika { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.kortti__osoite { display: flex; flex-direction: column; gap: 2px; }
+.kortti__osoite span { color: var(--heikko); font-size: 0.9rem; }
+
+.kortti__ala { display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; }
+.tekija { font-weight: 600; }
+.tekija--puuttuu { color: var(--varoitus); }
+.kesto { color: var(--heikko); font-size: 0.85rem; }
+
+/* Status */
+.status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.status--odottaa   { background: #eceae4; color: #4a4a45; }
+.status--kaynnissa { background: #e2edfb; color: #1b4f91; }
+.status--valmis    { background: #e3f3e6; color: #1f6b33; }
+
+/* Lemmikit */
+.lemmikit { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.lemmikit li {
+  font-size: 0.8rem;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--reuna);
+  color: var(--heikko);
+}

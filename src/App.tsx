@@ -1,13 +1,15 @@
-// Runko: hakee päivän kohteet ja työntekijät ja näyttää ne listana.
+// Hakee päivän kohteet ja työntekijät ja näyttää kohteet kortteina.
 // Varsinainen työnkulku (tekijän vaihto, status, sairastuminen) rakennetaan tämän päälle.
 
 import { useEffect, useState } from "react";
 import { haeKohteet, haeTyontekijat } from "./api";
+import KohdeKortti from "./KohdeKortti";
 import type { Kohde, Tyontekija } from "./types";
 
 export default function App() {
   const [kohteet, setKohteet] = useState<Kohde[]>([]);
   const [tyontekijat, setTyontekijat] = useState<Tyontekija[]>([]);
+  const [lataa, setLataa] = useState(true);
   const [virhe, setVirhe] = useState<string | null>(null);
 
   useEffect(() => {
@@ -16,26 +18,23 @@ export default function App() {
         setKohteet(k);
         setTyontekijat(t);
       })
-      .catch((e: Error) => setVirhe(e.message));
+      .catch((e: Error) => setVirhe(e.message))
+      .finally(() => setLataa(false));
   }, []);
 
-  const nimi = (id: number | null) =>
-    id === null ? "Ilman tekijää" : tyontekijat.find((t) => t.id === id)?.nimi ?? "?";
+  const tekija = (id: number | null) =>
+    id === null ? undefined : tyontekijat.find((t) => t.id === id);
 
   return (
     <main>
       <h1>Päivän kohteet</h1>
+      {lataa && <p>Ladataan…</p>}
       {virhe && <p className="virhe">Tietojen haku epäonnistui: {virhe}</p>}
-      <ul className="kohteet">
+      <section className="kortit">
         {kohteet.map((k) => (
-          <li key={k.id}>
-            <strong>{k.kello}</strong> ({k.kesto} min) {k.osoite}, {k.kaupunki}
-            {" · "}
-            {nimi(k.tekija_id)} · {k.status}
-            {k.lemmikit.length > 0 && ` · ${k.lemmikit.join(", ")}`}
-          </li>
+          <KohdeKortti key={k.id} kohde={k} tekija={tekija(k.tekija_id)} />
         ))}
-      </ul>
+      </section>
     </main>
   );
 }
