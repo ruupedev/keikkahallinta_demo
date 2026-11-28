@@ -1,24 +1,34 @@
 // Backend: Express-sovellus, jota Netlify ajaa palvelimettomana funktiona.
-// Tietokanta on Netlify Database (Postgres). Yhteysosoite tulee ympäristömuuttujasta
-// NETLIFY_DB_URL. serverless-http tekee tästä Lambda-tyylisen funktion, jolle Netlify
-// ei konfiguroi yhteyttä automaattisesti, joten osoite annetaan getDatabase:lle itse.
+// Tietokanta on Netlify Database (Postgres). serverless-http tekee tästä Lambda-tyylisen
+// funktion, jolle Netlify ei konfiguroi yhteyttä automaattisesti. Osoite luetaan siksi
+// ympäristömuuttujasta: NETLIFY_DB_URL, tai käsin asetettu DATABASE_URL.
 
 import express, { Router } from "express";
 import serverless from "serverless-http";
-import { getDatabase } from "@netlify/database";
+import { getDatabase, type DatabaseConnection } from "@netlify/database";
 import { DEMODATA_SQL } from "../lib/demodata";
 
-const db = getDatabase({ connectionString: process.env.NETLIFY_DB_URL });
 const TANAAN = "(now() AT TIME ZONE 'Europe/Helsinki')::date";
+
+// Yhteys avataan vasta ensimmäisessä pyynnössä, jotta puuttuva osoite ei kaada funktiota.
+let yhteys: DatabaseConnection | null = null;
+function tietokanta(): DatabaseConnection {
+  if (!yhteys) {
+    const connectionString = process.env.NETLIFY_DB_URL ?? process.env.DATABASE_URL;
+    if (!connectionString) throw new Error("Tietokannan osoite puuttuu (NETLIFY_DB_URL / DATABASE_URL)");
+    yhteys = getDatabase({ connectionString });
+  }
+  return yhteys;
+}
 
 // Ajaa esimerkkidatan uudelleen (useita lauseita, yksi transaktio).
 async function lataaDemodata() {
-  await db.pool.query(`BEGIN; ${DEMODATA_SQL} COMMIT;`);
+  await tietokanta().pool.query(`BEGIN; ${DEMODATA_SQL} COMMIT;`);
 }
 
 // Demo on aina "tälle päivälle": jos päivälle ei ole kohteita, data luodaan uudelleen.
 async function varmistaPaivanData() {
-  const { rows } = await db.pool.query(
+  const { rows } = await tietokanta().pool.query(
     `SELECT EXISTS (SELECT 1 FROM kohteet WHERE pvm = ${TANAAN}) AS on_dataa`,
   );
   if (!rows[0].on_dataa) await lataaDemodata();
@@ -35,7 +45,7 @@ api.get("/health", (_req, res) => {
 
 api.get("/tyontekijat", async (_req, res) => {
   await varmistaPaivanData();
-  const { rows } = await db.pool.query(
+  const { rows } = await tietokanta().pool.query(
     "SELECT id, nimi, status, allergiat FROM tyontekijat ORDER BY nimi",
   );
   res.json(rows);
@@ -44,7 +54,7 @@ api.get("/tyontekijat", async (_req, res) => {
 // Päivän kohteet (Suomen aikaa).
 api.get("/kohteet", async (_req, res) => {
   await varmistaPaivanData();
-  const { rows } = await db.pool.query(`
+  const { rows } = await tietokanta().pool.query(`
     SELECT id, osoite, postinumero, kaupunki, status,
            to_char(pvm, 'YYYY-MM-DD') AS pvm,
            to_char(kello, 'HH24:MI')  AS kello,
