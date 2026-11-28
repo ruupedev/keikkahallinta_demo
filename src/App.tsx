@@ -1,13 +1,13 @@
 // Hakee päivän kohteet ja työntekijät ja näyttää kohteet kortteina.
-// Kohteen ilman tekijää voi valita: työntekijälista näyttää silloin, kuka sen voisi tehdä,
-// ja sopivaa työntekijää klikkaamalla hänet asetetaan tekijäksi.
+// Kohdekortin klikkaus avaa kohdepaneelin (sopivat tekijät, tiedot, uudelleenajoitus).
+// Työntekijän klikkaus avaa työntekijäkortin (työajat, poissaolot).
 
 import { useCallback, useEffect, useState } from "react";
 import { ApiVirhe, asetaTekija, haeKohteet, haeTyontekijat, nollaaDemo } from "./api";
 import KohdeKortti from "./KohdeKortti";
+import KohdePaneeli from "./KohdePaneeli";
 import TyontekijaKortti from "./TyontekijaKortti";
 import TyontekijaLista from "./TyontekijaLista";
-import Uudelleenajoitus from "./Uudelleenajoitus";
 import type { Kohde, KohdeStatus, Tyontekija } from "./types";
 
 // "Sunnuntai 29.11.2026" Suomen ajassa (sama päivä kuin backendin kohteilla).
@@ -26,21 +26,20 @@ export default function App() {
   const [tyontekijat, setTyontekijat] = useState<Tyontekija[]>([]);
   const [lataa, setLataa] = useState(true);
   const [virhe, setVirhe] = useState<string | null>(null);
-  const [valittuId, setValittuId] = useState<number | null>(null);
   const [tallentaa, setTallentaa] = useState(false);
+  const [yleisVirhe, setYleisVirhe] = useState<string | null>(null); // esim. nollaus epäonnistui
   const [asetusVirhe, setAsetusVirhe] = useState<{ viesti: string; syyt: string[] } | null>(null);
   const [ilmoitus, setIlmoitus] = useState<string | null>(null);
+  const [nollaaKaynnissa, setNollaaKaynnissa] = useState(false);
+
+  const [avoinKohdeId, setAvoinKohdeId] = useState<number | null>(null);
+  const avoinKohde = kohteet.find((k) => k.id === avoinKohdeId) ?? null;
   const [avoinTyontekijaId, setAvoinTyontekijaId] = useState<number | null>(null);
   const avoinTyontekija = tyontekijat.find((t) => t.id === avoinTyontekijaId) ?? null;
-  const [uudelleenajoitusId, setUudelleenajoitusId] = useState<number | null>(null);
-  const [nollaaKaynnissa, setNollaaKaynnissa] = useState(false);
-  const uudelleenajoitettava = kohteet.find((k) => k.id === uudelleenajoitusId) ?? null;
 
-  // Valinta koskee vain kohteita ilman tekijää (jos kohde sai tekijän, valinta raukeaa).
-  const valittuKohde = kohteet.find((k) => k.id === valittuId && k.tekija_id === null) ?? null;
-  const vaihdaValinta = (id: number) => {
+  const avaaKohde = (id: number) => {
     setAsetusVirhe(null);
-    setValittuId((nyt) => (nyt === id ? null : id));
+    setAvoinKohdeId(id);
   };
 
   const lataaData = useCallback(
@@ -70,30 +69,29 @@ export default function App() {
   async function nollaa() {
     if (!window.confirm("Palautetaanko demo alkutilaan? Kaikki tehdyt muutokset häviävät.")) return;
     setNollaaKaynnissa(true);
-    setAsetusVirhe(null);
+    setYleisVirhe(null);
     try {
       await nollaaDemo();
-      setValittuId(null);
+      setAvoinKohdeId(null);
       setAvoinTyontekijaId(null);
-      setUudelleenajoitusId(null);
       await lataaData();
       setVirhe(null);
       setIlmoitus("Demo palautettu alkutilaan");
     } catch (e) {
-      setAsetusVirhe({ viesti: e instanceof ApiVirhe ? e.message : "Nollaus epäonnistui", syyt: [] });
+      setYleisVirhe(e instanceof ApiVirhe ? e.message : "Nollaus epäonnistui");
     } finally {
       setNollaaKaynnissa(false);
     }
   }
 
   async function asetaTekijaksi(tekijaId: number) {
-    if (!valittuKohde || tallentaa) return;
+    if (!avoinKohde || tallentaa) return;
     setTallentaa(true);
     setAsetusVirhe(null);
     try {
-      const paivitetty = await asetaTekija(valittuKohde.id, tekijaId);
+      const paivitetty = await asetaTekija(avoinKohde.id, tekijaId);
       setKohteet((nyt) => nyt.map((k) => (k.id === paivitetty.id ? paivitetty : k)));
-      setValittuId(null);
+      setAvoinKohdeId(null);
       const nimi = tyontekijat.find((t) => t.id === tekijaId)?.nimi ?? "Tekijä";
       setIlmoitus(`${nimi} asetettiin tekijäksi: ${paivitetty.kello} ${paivitetty.osoite}`);
     } catch (e) {
@@ -125,12 +123,10 @@ export default function App() {
           {ilmoitus}
         </p>
       )}
-      {asetusVirhe && (
-        <div className="ilmoitus ilmoitus--virhe" role="alert">
-          <strong>{asetusVirhe.viesti}</strong>
-          {asetusVirhe.syyt.length > 0 && <span> ({asetusVirhe.syyt.join("; ")})</span>}
-          <span> Tiedot päivitettiin.</span>
-        </div>
+      {yleisVirhe && (
+        <p className="ilmoitus ilmoitus--virhe" role="alert">
+          {yleisVirhe}
+        </p>
       )}
       {lataa && <p>Ladataan…</p>}
       {virhe && <p className="virhe">Tietojen haku epäonnistui: {virhe}</p>}
@@ -153,8 +149,7 @@ export default function App() {
                           key={k.id}
                           kohde={k}
                           tekija={tekija(k.tekija_id)}
-                          valittu={k.id === valittuId}
-                          onValitse={k.tekija_id === null ? () => vaihdaValinta(k.id) : undefined}
+                          onAvaa={() => avaaKohde(k.id)}
                         />
                       ))}
                     </div>
@@ -163,29 +158,26 @@ export default function App() {
               );
             })}
           </div>
-          <TyontekijaLista
-            tyontekijat={tyontekijat}
-            kohteet={kohteet}
-            valittuKohde={valittuKohde}
-            onTyhjenna={() => {
-              setValittuId(null);
-              setAsetusVirhe(null);
-            }}
-            onAseta={asetaTekijaksi}
-            onAvaa={setAvoinTyontekijaId}
-            onUudelleenajoita={() => setUudelleenajoitusId(valittuKohde?.id ?? null)}
-            tallentaa={tallentaa}
-          />
+          <TyontekijaLista tyontekijat={tyontekijat} kohteet={kohteet} onAvaa={setAvoinTyontekijaId} />
         </div>
       )}
-      {uudelleenajoitettava && (
-        <Uudelleenajoitus
-          key={uudelleenajoitettava.id}
-          kohde={uudelleenajoitettava}
-          onSulje={() => setUudelleenajoitusId(null)}
+      {avoinKohde && (
+        <KohdePaneeli
+          key={avoinKohde.id}
+          kohde={avoinKohde}
+          tyontekijat={tyontekijat}
+          kohteet={kohteet}
+          tallentaa={tallentaa}
+          virhe={asetusVirhe}
+          onAseta={asetaTekijaksi}
+          onAvaaTyontekija={setAvoinTyontekijaId}
           onLahetetty={(paivitetty, viesti) => {
             setKohteet((nyt) => nyt.map((k) => (k.id === paivitetty.id ? paivitetty : k)));
             setIlmoitus(viesti);
+          }}
+          onSulje={() => {
+            setAvoinKohdeId(null);
+            setAsetusVirhe(null);
           }}
         />
       )}

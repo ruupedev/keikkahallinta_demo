@@ -54,19 +54,7 @@ main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
 }
 .allergia { color: var(--varoitus); }
 
-/* Sijaisarvio: valittu kohde ja työntekijöiden maalaus */
-.valinta {
-  background: var(--varoitus-tausta);
-  border: 1px solid var(--varoitus);
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin-bottom: 12px;
-  font-size: 0.9rem;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.valinta__tulos { font-weight: 600; }
+/* Sijaisarvio: työntekijöiden maalaus (kohdepaneelissa) */
 .linkkinappi {
   align-self: flex-start;
   background: none;
@@ -207,7 +195,6 @@ h1 { font-size: 1.6rem; margin: 0; }
 .kortti--valittava { cursor: pointer; transition: box-shadow 0.15s; }
 .kortti--valittava:hover { box-shadow: 0 2px 10px rgba(180, 84, 10, 0.18); }
 .kortti--valittava:focus-visible { outline: 3px solid #1b4f91; outline-offset: 2px; }
-.kortti--valittu { box-shadow: 0 0 0 3px var(--varoitus); }
 .kortti__vihje { font-size: 0.8rem; color: var(--heikko); }
 .kortti--ilman .kortti__tekija {
   background: var(--varoitus-tausta);
@@ -328,15 +315,6 @@ h1 { font-size: 1.6rem; margin: 0; }
 .sairastuminen p { margin: 0; }
 
 /* Uudelleenajoitus */
-.valinta__uudelleen {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 8px 0 4px;
-  border-top: 1px dashed var(--varoitus);
-  margin-top: 4px;
-}
 .demo-huomio {
   margin: 8px 0 0;
   padding: 8px 12px;
@@ -410,3 +388,50 @@ h1 { font-size: 1.6rem; margin: 0; }
 .keikka--valmis            { color: var(--heikko); }
 .keikka__aika { font-variant-numeric: tabular-nums; font-weight: 600; }
 .keikka__paikka { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Kohdepaneeli: sopivat tekijät vasemmalla, tiedot ja uudelleenajoitus oikealla */
+.kpaneeli { width: min(980px, calc(100vw - 32px)); }
+.kpaneeli h2 { font-size: 1.2rem; }
+.kpaneeli h3 { margin: 0 0 8px; font-size: 1rem; }
+.kpaneeli h4 { margin: 12px 0 6px; font-size: 0.92rem; }
+.kpaneeli__sarakkeet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 24px;
+  margin-top: 14px;
+  border-top: 1px solid var(--reuna);
+  padding-top: 14px;
+}
+@media (max-width: 760px) {
+  .kpaneeli__sarakkeet { grid-template-columns: minmax(0, 1fr); }
+}
+.kpaneeli__vasen p { margin: 0 0 8px; }
+.tyontekijat__lista { list-style: none; margin: 0; padding: 0; }
+.tyontekijat__lista .tyontekija__ryhma {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--heikko);
+  padding: 10px 0 6px;
+}
+.tyontekijat__lista .tyontekija__ryhma:first-child { padding-top: 0; }
+.kpaneeli__tekija { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.kpaneeli__tekija .tyontekija__rivi { width: 100%; }
+.kpaneeli__tekija .tkortti__puhelin { margin-top: 0; }
+.kpaneeli__tekija .keikat { width: 100%; }
+.keikka--tama { font-weight: 700; color: inherit; }
+.keikka--tama .keikka__paikka::after { content: " (tämä)"; font-weight: 400; color: var(--heikko); }
+
+.tiedot {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 6px 12px;
+  margin: 0 0 16px;
+  font-size: 0.92rem;
+}
+.tiedot dt { color: var(--heikko); }
+.tiedot dd { margin: 0; }
+.kpaneeli__uudelleen { border-top: 1px solid var(--reuna); padding-top: 14px; }
+.kpaneeli__uudelleen > p { margin: 0 0 8px; }
+.uudelleen .demo-huomio { margin-top: 0; }

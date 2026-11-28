@@ -1,4 +1,4 @@
-// Kohdekortti: yläosa kertoo kohteesta, alaosa tekijästä.
+// Kohdekortti: yläosa kertoo kohteesta, alaosa tekijästä. Klikkaus avaa kohdepaneelin.
 
 import { loppuaika } from "./aika";
 import type { Kohde, Tyontekija } from "./types";
@@ -6,8 +6,7 @@ import type { Kohde, Tyontekija } from "./types";
 interface Props {
   kohde: Kohde;
   tekija: Tyontekija | undefined;
-  valittu?: boolean;
-  onValitse?: () => void; // annetaan vain kohteille, joilla ei ole tekijää
+  onAvaa: () => void;
 }
 
 const statusLuokka = {
@@ -16,27 +15,22 @@ const statusLuokka = {
   Valmis: "valmis",
 } as const;
 
-export default function KohdeKortti({ kohde, tekija, valittu = false, onValitse }: Props) {
+export default function KohdeKortti({ kohde, tekija, onAvaa }: Props) {
   const ilmanTekijaa = kohde.tekija_id === null;
-  const luokat = ["kortti", ilmanTekijaa && "kortti--ilman", onValitse && "kortti--valittava", valittu && "kortti--valittu"]
-    .filter(Boolean)
-    .join(" ");
 
   return (
     <article
-      className={luokat}
-      {...(onValitse && {
-        role: "button",
-        tabIndex: 0,
-        "aria-pressed": valittu,
-        onClick: onValitse,
-        onKeyDown: (e: React.KeyboardEvent) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onValitse();
-          }
-        },
-      })}
+      className={`kortti kortti--valittava ${ilmanTekijaa ? "kortti--ilman" : ""}`}
+      role="button"
+      tabIndex={0}
+      aria-label={`${kohde.kello} ${kohde.osoite}: avaa kohde`}
+      onClick={onAvaa}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onAvaa();
+        }
+      }}
     >
       <div className="kortti__kohde">
         <div className="kortti__rivi">
@@ -75,9 +69,7 @@ export default function KohdeKortti({ kohde, tekija, valittu = false, onValitse 
                 Uusi aika ehdotettu {kohde.uusi_aika_ehdotettu.slice(11)}
               </span>
             )}
-            <span className="kortti__vihje">
-              {valittu ? "Sopivat tekijät näkyvät listassa" : "Klikkaa nähdäksesi sopivat tekijät"}
-            </span>
+            <span className="kortti__vihje">Avaa nähdäksesi sopivat tekijät</span>
           </>
         ) : (
           <strong>{tekija?.nimi ?? "Tuntematon"}</strong>

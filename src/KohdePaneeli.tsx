@@ -1,0 +1,257 @@
+// Kohdepaneeli (modaali-ikkuna), aukeaa kohdekortista.
+//   Vasemmalla: sopivat tekijät (kohde ilman tekijää) tai nykyinen tekijä.
+//   Oikealla:   kohteen tiedot ja uudelleenajoitus.
+// Sopivaa (vihreää) tekijää klikkaamalla hänet asetetaan kohteelle.
+
+import { Fragment, useEffect, useRef, useState } from "react";
+import { loppuaika } from "./aika";
+import { arvioiSijaiset } from "./sijaiset";
+import { peitaPuhelin } from "./tekstiviesti";
+import UudelleenajoitusOsio from "./UudelleenajoitusOsio";
+import type { Kohde, Tyontekija } from "./types";
+
+interface Props {
+  kohde: Kohde;
+  tyontekijat: Tyontekija[];
+  kohteet: Kohde[]; // päivän kohteet
+  tallentaa: boolean;
+  virhe: { viesti: string; syyt: string[] } | null;
+  onAseta: (tekijaId: number) => void;
+  onAvaaTyontekija: (tekijaId: number) => void;
+  onLahetetty: (kohde: Kohde, ilmoitus: string) => void;
+  onSulje: () => void;
+}
+
+const kohdeStatus = { Odottaa: "odottaa", Käynnissä: "kaynnissa", Valmis: "valmis" } as const;
+const tyontekijaStatus = { Töissä: "toissa", Vapaa: "vapaa", Sairas: "sairas" } as const;
+const ryhmaOtsikko = { sopii: "Voisi tehdä", vapaa: "Vapaalla, voisi kysyä", ei: "Ei voi tehdä" } as const;
+
+export default function KohdePaneeli({
+  kohde,
+  tyontekijat,
+  kohteet,
+  tallentaa,
+  virhe,
+  onAseta,
+  onAvaaTyontekija,
+  onLahetetty,
+  onSulje,
+}: Props) {
+  const dialogi = useRef<HTMLDialogElement>(null);
+  const ilmanTekijaa = kohde.tekija_id === null;
+  const tekija = tyontekijat.find((t) => t.id === kohde.tekija_id);
+
+  const arviot = ilmanTekijaa ? arvioiSijaiset(kohde, tyontekijat, kohteet) : [];
+  const sopivia = arviot.filter((a) => a.ryhma === "sopii").length;
+
+  // Uudelleenajoitus on auki heti, jos kukaan ei sovi. Muuten sen saa auki napista.
+  const [uudelleenAuki, setUudelleenAuki] = useState(ilmanTekijaa && sopivia === 0);
+
+  useEffect(() => {
+    dialogi.current?.showModal();
+  }, []);
+
+  const sulje = () => dialogi.current?.close();
+  const tekijanKeikat = (id: number) =>
+    kohteet.filter((k) => k.tekija_id === id).sort((a, b) => a.kello.localeCompare(b.kello));
+
+  return (
+    <dialog
+      ref={dialogi}
+      className="tkortti kpaneeli"
+      onClose={onSulje}
+      onClick={(e) => e.target === dialogi.current && sulje()}
+      aria-labelledby="kpaneeli-otsikko"
+    >
+      <div className="tkortti__sisalto">
+        <header className="tkortti__otsikko">
+          <div>
+            <h2 id="kpaneeli-otsikko">
+              {kohde.kello}–{loppuaika(kohde.kello, kohde.kesto)} {kohde.osoite}
+            </h2>
+            <div className="tkortti__tiedot">
+              <span className={`status status--${kohdeStatus[kohde.status]}`}>{kohde.status}</span>
+              {ilmanTekijaa ? (
+                <span className="tekija--puuttuu">
+                  <strong>Ilman tekijää</strong>
+                </span>
+              ) : (
+                <span>Tekijä: {tekija?.nimi ?? "Tuntematon"}</span>
+              )}
+              {kohde.uusi_aika_ehdotettu && (
+                <span className="tagi tagi--uusi-aika">Uusi aika ehdotettu {kohde.uusi_aika_ehdotettu.slice(11)}</span>
+              )}
+            </div>
+          </div>
+          <button type="button" className="tkortti__sulje" onClick={sulje} aria-label="Sulje">
+            ✕
+          </button>
+        </header>
+
+        {virhe && (
+          <div className="ilmoitus ilmoitus--virhe" role="alert">
+            <strong>{virhe.viesti}</strong>
+            {virhe.syyt.length > 0 && <span> ({virhe.syyt.join("; ")})</span>}
+            <span> Tiedot päivitettiin.</span>
+          </div>
+        )}
+
+        <div className="kpaneeli__sarakkeet">
+          {/* Vasen: sopivat tekijät tai nykyinen tekijä */}
+          <section className="kpaneeli__vasen">
+            {ilmanTekijaa ? (
+              <>
+                <h3>Sopivat tekijät</h3>
+                <p className="heikko">
+                  {sopivia === 0
+                    ? "Kukaan töissä oleva ei sovi."
+                    : `${sopivia} sopivaa. Klikkaa vihreää asettaaksesi tekijäksi.`}
+                </p>
+                <ul className="tyontekijat__lista">
+                  {arviot.map((a, i) => {
+                    const uusiRyhma = i === 0 || a.ryhma !== arviot[i - 1].ryhma;
+                    const t = a.tyontekija;
+                    const sopii = a.ryhma === "sopii";
+                    return (
+                      <Fragment key={t.id}>
+                        {uusiRyhma && <li className="tyontekija__ryhma">{ryhmaOtsikko[a.ryhma]}</li>}
+                        <li
+                          className={`tyontekija tyontekija--${a.ryhma} ${tallentaa ? "tyontekija--odottaa" : ""}`}
+                          {...(sopii && {
+                            role: "button",
+                            tabIndex: 0,
+                            "aria-disabled": tallentaa,
+                            title: `Aseta ${t.nimi} tekijäksi`,
+                            onClick: () => !tallentaa && onAseta(t.id),
+                            onKeyDown: (e: React.KeyboardEvent) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                if (!tallentaa) onAseta(t.id);
+                              }
+                            },
+                          })}
+                        >
+                          <div className="tyontekija__rivi">
+                            <strong>{t.nimi}</strong>
+                            <span className={`status status--${tyontekijaStatus[t.status]}`}>{t.status}</span>
+                          </div>
+                          <div className="tyontekija__tiedot">
+                            {t.status === "Töissä" && t.tyoaika && (
+                              <span>
+                                {t.tyoaika.alku}–{t.tyoaika.loppu}
+                              </span>
+                            )}
+                            <span>{tekijanKeikat(t.id).length} keikkaa tänään</span>
+                          </div>
+                          {a.syyt.length > 0 && (
+                            <ul className="syyt">
+                              {a.syyt.map((s) => (
+                                <li key={s}>{s}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </li>
+                      </Fragment>
+                    );
+                  })}
+                </ul>
+              </>
+            ) : (
+              <>
+                <h3>Tekijä</h3>
+                {tekija ? (
+                  <div className="kpaneeli__tekija">
+                    <div className="tyontekija__rivi">
+                      <strong>{tekija.nimi}</strong>
+                      <span className={`status status--${tyontekijaStatus[tekija.status]}`}>{tekija.status}</span>
+                    </div>
+                    {tekija.puhelin && (
+                      <a className="tkortti__puhelin" href={`tel:${tekija.puhelin.replace(/\s/g, "")}`}>
+                        📞 {tekija.puhelin}
+                      </a>
+                    )}
+                    {tekija.tyoaika && tekija.status === "Töissä" && (
+                      <p className="heikko">
+                        Työaika tänään {tekija.tyoaika.alku}–{tekija.tyoaika.loppu}
+                      </p>
+                    )}
+                    <ul className="keikat">
+                      {tekijanKeikat(tekija.id).map((k) => (
+                        <li
+                          key={k.id}
+                          className={`keikka keikka--${kohdeStatus[k.status]} ${k.id === kohde.id ? "keikka--tama" : ""}`}
+                        >
+                          <span className="keikka__aika">
+                            {k.kello}–{loppuaika(k.kello, k.kesto)}
+                          </span>
+                          <span className="keikka__paikka">{k.osoite}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      className="linkkinappi"
+                      onClick={() => {
+                        sulje();
+                        onAvaaTyontekija(tekija.id);
+                      }}
+                    >
+                      Avaa työntekijäkortti
+                    </button>
+                  </div>
+                ) : (
+                  <p className="heikko">Tekijän tietoja ei löydy.</p>
+                )}
+              </>
+            )}
+          </section>
+
+          {/* Oikea: kohteen tiedot ja uudelleenajoitus */}
+          <section className="kpaneeli__oikea">
+            <h3>Kohteen tiedot</h3>
+            <dl className="tiedot">
+              <dt>Aika</dt>
+              <dd>
+                {kohde.kello}–{loppuaika(kohde.kello, kohde.kesto)} ({kohde.kesto} min)
+              </dd>
+              <dt>Osoite</dt>
+              <dd>
+                {kohde.osoite}
+                <br />
+                {kohde.postinumero} {kohde.kaupunki}
+              </dd>
+              <dt>Lemmikit</dt>
+              <dd>{kohde.lemmikit.length > 0 ? kohde.lemmikit.join(", ") : "Ei lemmikkejä"}</dd>
+              <dt>Asiakas</dt>
+              <dd>
+                {kohde.asiakas_nimi ?? "Tuntematon"}
+                {kohde.asiakas_puhelin && (
+                  <>
+                    <br />
+                    <span className="heikko">{peitaPuhelin(kohde.asiakas_puhelin)}</span>
+                  </>
+                )}
+              </dd>
+            </dl>
+
+            {ilmanTekijaa && (
+              <div className="kpaneeli__uudelleen">
+                <h3>Uudelleenajoitus</h3>
+                {uudelleenAuki ? (
+                  <UudelleenajoitusOsio kohde={kohde} onLahetetty={onLahetetty} />
+                ) : (
+                  <>
+                    <p className="heikko">Ehdota asiakkaalle uutta aikaa tekstiviestillä.</p>
+                    <button type="button" className="nappi nappi--toissijainen" onClick={() => setUudelleenAuki(true)}>
+                      Uudelleenajoita…
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+    </dialog>
+  );
+}
