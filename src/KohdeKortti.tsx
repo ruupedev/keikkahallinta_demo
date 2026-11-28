@@ -1,3 +1,5 @@
+// Kohdekortti: yläosa kertoo kohteesta, alaosa tekijästä.
+
 import { loppuaika } from "./aika";
 import type { Kohde, Tyontekija } from "./types";
 
@@ -17,34 +19,41 @@ export default function KohdeKortti({ kohde, tekija }: Props) {
 
   return (
     <article className={`kortti ${ilmanTekijaa ? "kortti--ilman" : ""}`}>
-      <header className="kortti__yla">
-        <span className="kortti__aika">
-          {kohde.kello}–{loppuaika(kohde.kello, kohde.kesto)}
-        </span>
-        <span className={`status status--${statusLuokka[kohde.status]}`}>{kohde.status}</span>
-      </header>
+      <div className="kortti__kohde">
+        <div className="kortti__rivi">
+          <span className="kortti__aika">
+            {kohde.kello}–{loppuaika(kohde.kello, kohde.kesto)}
+          </span>
+          <span className={`status status--${statusLuokka[kohde.status]}`}>{kohde.status}</span>
+        </div>
 
-      <div className="kortti__osoite">
-        <strong>{kohde.osoite}</strong>
-        <span>
-          {kohde.postinumero} {kohde.kaupunki}
-        </span>
+        <div className="kortti__osoite">
+          <strong>{kohde.osoite}</strong>
+          <span>
+            {kohde.postinumero} {kohde.kaupunki}
+          </span>
+        </div>
+
+        <div className="kortti__rivi kortti__lisat">
+          <span className="kesto">{kohde.kesto} min</span>
+          {kohde.lemmikit.length > 0 && (
+            <ul className="lemmikit">
+              {kohde.lemmikit.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
-      <footer className="kortti__ala">
-        <span className={ilmanTekijaa ? "tekija tekija--puuttuu" : "tekija"}>
-          {ilmanTekijaa ? "Ilman tekijää" : (tekija?.nimi ?? "Tuntematon")}
-        </span>
-        <span className="kesto">{kohde.kesto} min</span>
-      </footer>
-
-      {kohde.lemmikit.length > 0 && (
-        <ul className="lemmikit">
-          {kohde.lemmikit.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-      )}
+      <div className="kortti__tekija">
+        <span className="kortti__otsake">Tekijä</span>
+        {ilmanTekijaa ? (
+          <strong className="tekija--puuttuu">Ilman tekijää</strong>
+        ) : (
+          <strong>{tekija?.nimi ?? "Tuntematon"}</strong>
+        )}
+      </div>
     </article>
   );
 }

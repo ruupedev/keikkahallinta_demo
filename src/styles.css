@@ -89,26 +89,50 @@ h1 { font-size: 1.6rem; margin: 0 0 20px; }
   background: var(--pinta);
   border: 1px solid var(--reuna);
   border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Yläosa: kohde */
+.kortti__kohde {
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex: 1;
 }
-.kortti--ilman {
-  border-color: var(--varoitus);
-  background: var(--varoitus-tausta);
-}
-
-.kortti__yla { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.kortti__rivi { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .kortti__aika { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-
 .kortti__osoite { display: flex; flex-direction: column; gap: 2px; }
 .kortti__osoite span { color: var(--heikko); font-size: 0.9rem; }
-
-.kortti__ala { display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; }
-.tekija { font-weight: 600; }
-.tekija--puuttuu { color: var(--varoitus); }
+.kortti__lisat { justify-content: flex-start; flex-wrap: wrap; }
 .kesto { color: var(--heikko); font-size: 0.85rem; }
+
+/* Alaosa: tekijä */
+.kortti__tekija {
+  padding: 10px 16px;
+  background: #f8f8f5;
+  border-top: 1px solid var(--reuna);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kortti__otsake {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--heikko);
+}
+.tekija--puuttuu { color: var(--varoitus); }
+
+/* Ilman tekijää: korostetaan alaosa */
+.kortti--ilman { border-color: var(--varoitus); }
+.kortti--ilman .kortti__tekija {
+  background: var(--varoitus-tausta);
+  border-top-color: var(--varoitus);
+}
 
 /* Status */
 .status {
