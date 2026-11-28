@@ -59,8 +59,9 @@ Kokeile poikkeusta merkitsemällä **Elli Esimerkki** sairaaksi. Tiedoston aluss
 
 ```sh
 npm install
-npx netlify login   # kerran
-npm run dev         # http://localhost:8888
+npm run dev   # http://localhost:5173
 ```
 
-Taulut luodaan migraatiolla, jonka Netlify ajaa deployssa: [netlify/database/migrations/](netlify/database/migrations/). Paikallisesti migraatio ajetaan komennolla `npx netlify database migrations apply`.
+`npm run dev` käynnistää paikallisen Postgresin, ajaa migraatiot ja käynnistää backendin ja Viten. Netlify-tunnuksia ei tarvita, eikä tuotannon tietokantaan kosketa. Paikallinen data on kansiossa `.netlify/db-dev`. Kun poistat kansion, saat tyhjän kannan.
+
+Taulut luodaan migraatioilla kansiossa [netlify/database/migrations/](netlify/database/migrations/). Netlify ajaa ne deployssa ja `npm run dev` käynnistyksen yhteydessä.

@@ -34,7 +34,7 @@ async function varmistaPaivanData() {
   if (!rows[0].on_dataa) await lataaDemodata();
 }
 
-const app = express();
+export const app = express();
 app.use(express.json());
 
 const api = Router();

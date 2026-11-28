@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "netlify dev",
+    "dev": "tsx watch --clear-screen=false --include netlify/lib dev/server.ts",
+    "dev:netlify": "netlify dev",
     "dev:frontend": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b"
@@ -23,6 +24,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }

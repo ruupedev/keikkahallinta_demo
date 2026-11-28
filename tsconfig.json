@@ -12,5 +12,5 @@
     "esModuleInterop": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "netlify/functions", "netlify/lib", "vite.config.ts"]
+  "include": ["src", "netlify/functions", "netlify/lib", "dev", "vite.config.ts"]
 }
