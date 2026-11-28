@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { haeKohteet, haeTyontekijat } from "./api";
 import KohdeKortti from "./KohdeKortti";
+import TyontekijaLista from "./TyontekijaLista";
 import type { Kohde, KohdeStatus, Tyontekija } from "./types";
 
 // Ryhmien järjestys näkymässä ylhäältä alas.
@@ -33,27 +34,32 @@ export default function App() {
       <h1>Päivän kohteet</h1>
       {lataa && <p>Ladataan…</p>}
       {virhe && <p className="virhe">Tietojen haku epäonnistui: {virhe}</p>}
-      {!lataa &&
-        !virhe &&
-        STATUKSET.map((status) => {
-          const ryhma = kohteet.filter((k) => k.status === status);
-          return (
-            <section key={status} className="ryhma">
-              <h2>
-                {status} <span className="ryhma__maara">{ryhma.length}</span>
-              </h2>
-              {ryhma.length === 0 ? (
-                <p className="ryhma__tyhja">Ei kohteita.</p>
-              ) : (
-                <div className="kortit">
-                  {ryhma.map((k) => (
-                    <KohdeKortti key={k.id} kohde={k} tekija={tekija(k.tekija_id)} />
-                  ))}
-                </div>
-              )}
-            </section>
-          );
-        })}
+      {!lataa && !virhe && (
+        <div className="asettelu">
+          <div className="asettelu__kohteet">
+            {STATUKSET.map((status) => {
+              const ryhma = kohteet.filter((k) => k.status === status);
+              return (
+                <section key={status} className="ryhma">
+                  <h2>
+                    {status} <span className="ryhma__maara">{ryhma.length}</span>
+                  </h2>
+                  {ryhma.length === 0 ? (
+                    <p className="ryhma__tyhja">Ei kohteita.</p>
+                  ) : (
+                    <div className="kortit">
+                      {ryhma.map((k) => (
+                        <KohdeKortti key={k.id} kohde={k} tekija={tekija(k.tekija_id)} />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+          <TyontekijaLista tyontekijat={tyontekijat} kohteet={kohteet} />
+        </div>
+      )}
     </main>
   );
 }
