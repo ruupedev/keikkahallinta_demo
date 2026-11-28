@@ -1,8 +1,9 @@
 // Hakee päivän kohteet ja työntekijät ja näyttää kohteet kortteina.
-// Kohteen ilman tekijää voi valita: työntekijälista näyttää silloin, kuka sen voisi tehdä.
+// Kohteen ilman tekijää voi valita: työntekijälista näyttää silloin, kuka sen voisi tehdä,
+// ja sopivaa työntekijää klikkaamalla hänet asetetaan tekijäksi.
 
-import { useEffect, useState } from "react";
-import { haeKohteet, haeTyontekijat } from "./api";
+import { useCallback, useEffect, useState } from "react";
+import { ApiVirhe, asetaTekija, haeKohteet, haeTyontekijat } from "./api";
 import KohdeKortti from "./KohdeKortti";
 import TyontekijaLista from "./TyontekijaLista";
 import type { Kohde, KohdeStatus, Tyontekija } from "./types";
@@ -16,19 +17,58 @@ export default function App() {
   const [lataa, setLataa] = useState(true);
   const [virhe, setVirhe] = useState<string | null>(null);
   const [valittuId, setValittuId] = useState<number | null>(null);
+  const [tallentaa, setTallentaa] = useState(false);
+  const [asetusVirhe, setAsetusVirhe] = useState<{ viesti: string; syyt: string[] } | null>(null);
+  const [ilmoitus, setIlmoitus] = useState<string | null>(null);
 
-  const valittuKohde = kohteet.find((k) => k.id === valittuId) ?? null;
-  const vaihdaValinta = (id: number) => setValittuId((nyt) => (nyt === id ? null : id));
+  // Valinta koskee vain kohteita ilman tekijää (jos kohde sai tekijän, valinta raukeaa).
+  const valittuKohde = kohteet.find((k) => k.id === valittuId && k.tekija_id === null) ?? null;
+  const vaihdaValinta = (id: number) => {
+    setAsetusVirhe(null);
+    setValittuId((nyt) => (nyt === id ? null : id));
+  };
 
-  useEffect(() => {
-    Promise.all([haeKohteet(), haeTyontekijat()])
-      .then(([k, t]) => {
+  const lataaData = useCallback(
+    () =>
+      Promise.all([haeKohteet(), haeTyontekijat()]).then(([k, t]) => {
         setKohteet(k);
         setTyontekijat(t);
-      })
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    lataaData()
       .catch((e: Error) => setVirhe(e.message))
       .finally(() => setLataa(false));
-  }, []);
+  }, [lataaData]);
+
+  // Ilmoitus häviää itsestään muutaman sekunnin päästä.
+  useEffect(() => {
+    if (!ilmoitus) return;
+    const ajastin = setTimeout(() => setIlmoitus(null), 4000);
+    return () => clearTimeout(ajastin);
+  }, [ilmoitus]);
+
+  async function asetaTekijaksi(tekijaId: number) {
+    if (!valittuKohde || tallentaa) return;
+    setTallentaa(true);
+    setAsetusVirhe(null);
+    try {
+      const paivitetty = await asetaTekija(valittuKohde.id, tekijaId);
+      setKohteet((nyt) => nyt.map((k) => (k.id === paivitetty.id ? paivitetty : k)));
+      setValittuId(null);
+      const nimi = tyontekijat.find((t) => t.id === tekijaId)?.nimi ?? "Tekijä";
+      setIlmoitus(`${nimi} asetettiin tekijäksi: ${paivitetty.kello} ${paivitetty.osoite}`);
+    } catch (e) {
+      // Tieto oli vanhentunut tai yhteys katkesi: näytetään syy ja haetaan tuore data.
+      const v = e instanceof ApiVirhe ? e : null;
+      setAsetusVirhe({ viesti: v?.message ?? "Tallennus epäonnistui", syyt: v?.syyt ?? [] });
+      await lataaData().catch(() => {});
+    } finally {
+      setTallentaa(false);
+    }
+  }
 
   const tekija = (id: number | null) =>
     id === null ? undefined : tyontekijat.find((t) => t.id === id);
@@ -36,6 +76,18 @@ export default function App() {
   return (
     <main>
       <h1>Päivän kohteet</h1>
+      {ilmoitus && (
+        <p className="ilmoitus" role="status">
+          {ilmoitus}
+        </p>
+      )}
+      {asetusVirhe && (
+        <div className="ilmoitus ilmoitus--virhe" role="alert">
+          <strong>{asetusVirhe.viesti}</strong>
+          {asetusVirhe.syyt.length > 0 && <span> ({asetusVirhe.syyt.join("; ")})</span>}
+          <span> Tiedot päivitettiin.</span>
+        </div>
+      )}
       {lataa && <p>Ladataan…</p>}
       {virhe && <p className="virhe">Tietojen haku epäonnistui: {virhe}</p>}
       {!lataa && !virhe && (
@@ -71,7 +123,12 @@ export default function App() {
             tyontekijat={tyontekijat}
             kohteet={kohteet}
             valittuKohde={valittuKohde}
-            onTyhjenna={() => setValittuId(null)}
+            onTyhjenna={() => {
+              setValittuId(null);
+              setAsetusVirhe(null);
+            }}
+            onAseta={asetaTekijaksi}
+            tallentaa={tallentaa}
           />
         </div>
       )}

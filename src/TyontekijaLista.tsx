@@ -11,6 +11,8 @@ interface Props {
   kohteet: Kohde[];
   valittuKohde: Kohde | null;
   onTyhjenna: () => void;
+  onAseta: (tekijaId: number) => void;
+  tallentaa: boolean;
 }
 
 // Järjestys ilman valintaa: ensin töissä olevat, sitten vapaat, lopuksi sairaat.
@@ -28,7 +30,14 @@ const ryhmaOtsikko = {
   ei: "Ei voi tehdä",
 } as const;
 
-export default function TyontekijaLista({ tyontekijat, kohteet, valittuKohde, onTyhjenna }: Props) {
+export default function TyontekijaLista({
+  tyontekijat,
+  kohteet,
+  valittuKohde,
+  onTyhjenna,
+  onAseta,
+  tallentaa,
+}: Props) {
   const kohteita = (id: number) => kohteet.filter((k) => k.tekija_id === id).length;
 
   const arviot: SijaisArvio[] | null = valittuKohde
@@ -60,7 +69,9 @@ export default function TyontekijaLista({ tyontekijat, kohteet, valittuKohde, on
             {valittuKohde.lemmikit.length > 0 && <> · {valittuKohde.lemmikit.join(", ")}</>}
           </div>
           <div className="valinta__tulos">
-            {sopivia === 0 ? "Kukaan töissä oleva ei sovi." : `${sopivia} sopivaa tekijää`}
+            {sopivia === 0
+              ? "Kukaan töissä oleva ei sovi."
+              : `${sopivia} sopivaa tekijää. Klikkaa vihreää asettaaksesi tekijäksi.`}
           </div>
           <button type="button" className="linkkinappi" onClick={onTyhjenna}>
             Poista valinta
@@ -76,7 +87,22 @@ export default function TyontekijaLista({ tyontekijat, kohteet, valittuKohde, on
           return (
             <Fragment key={t.id}>
               {uusiRyhma && <li className="tyontekija__ryhma">{ryhmaOtsikko[a.ryhma]}</li>}
-              <li className={`tyontekija ${a ? `tyontekija--${a.ryhma}` : ""}`}>
+              <li
+                className={`tyontekija ${a ? `tyontekija--${a.ryhma}` : ""} ${tallentaa ? "tyontekija--odottaa" : ""}`}
+                {...(a?.ryhma === "sopii" && {
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-disabled": tallentaa,
+                  title: `Aseta ${t.nimi} tekijäksi`,
+                  onClick: () => onAseta(t.id),
+                  onKeyDown: (e: React.KeyboardEvent) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onAseta(t.id);
+                    }
+                  },
+                })}
+              >
                 <div className="tyontekija__rivi">
                   <strong>{t.nimi}</strong>
                   <span className={`status status--${statusLuokka[t.status]}`}>{t.status}</span>

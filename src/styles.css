@@ -99,7 +99,10 @@ main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
   margin-bottom: 6px;
   border-left: 4px solid transparent;
 }
-.tyontekija--sopii { background: #e7f5ea; border-left-color: #2e8b47; }
+.tyontekija--sopii { background: #e7f5ea; border-left-color: #2e8b47; cursor: pointer; transition: background 0.15s; }
+.tyontekija--sopii:hover { background: #d2ecd8; }
+.tyontekija--sopii:focus-visible { outline: 3px solid #1b4f91; outline-offset: 2px; }
+.tyontekija--odottaa { cursor: progress; }
 .tyontekija--vapaa { background: #fbf4dc; border-left-color: #c9a227; }
 .tyontekija--ei    { background: #f6f6f3; opacity: 0.7; }
 .syyt {
@@ -115,6 +118,17 @@ main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
 .status--sairas { background: #fde4e4; color: #a3201c; }
 h1 { font-size: 1.6rem; margin: 0 0 20px; }
 .virhe { color: #b00020; }
+
+/* Ilmoitukset sivun yläosassa */
+.ilmoitus {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #d6f0dc;
+  border: 1px solid #2e9e52;
+  color: #1a6130;
+}
+.ilmoitus--virhe { background: #fde4e4; border-color: #c0392b; color: #8a1c14; }
 
 /* Statusryhmät */
 .ryhma { margin-bottom: 32px; }
