@@ -1,8 +1,6 @@
--- Kotova Demo: tietokannan rakenne (Postgres)
--- Ajaminen poistaa vanhat taulut ja luo ne uudelleen tyhjinä.
-
-DROP TABLE IF EXISTS kohteet;
-DROP TABLE IF EXISTS tyontekijat;
+-- Kotova Demo: tietokannan rakenne (Postgres).
+-- Netlify ajaa tämän automaattisesti deployssa. Älä muokkaa ajettua migraatiota,
+-- vaan tee muutokset uutena migraatiotiedostona.
 
 CREATE TABLE tyontekijat (
     id         SERIAL PRIMARY KEY,

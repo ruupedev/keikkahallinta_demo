@@ -1,14 +1,14 @@
-Käyttäjä:
-    Työnjohtaja
+KÃ¤yttÃ¤jÃ¤:
+    TyÃ¶njohtaja
 
-Työnkulku:
-    Päivän kohteet, tekijän vaihto, status Odottaa → Käynnissä → Valmis
+TyÃ¶nkulku:
+    PÃ¤ivÃ¤n kohteet, tekijÃ¤n vaihto, status Odottaa â†’ KÃ¤ynnissÃ¤ â†’ Valmis
 
 Poikkeus:
-    Työntekijä sairastuu
-        - Odottaa-kohteet jäävät ilman tekijää
-        - Sijaisehdotus: Töissä, ei päällekkäistä vuoroa, ei allergiaa kohteen lemmikeille
-        - Vapaa-tilaiset omana ryhmänään
+    TyÃ¶ntekijÃ¤ sairastuu
+        - Odottaa-kohteet jÃ¤Ã¤vÃ¤t ilman tekijÃ¤Ã¤
+        - Sijaisehdotus: TÃ¶issÃ¤, ei pÃ¤Ã¤llekkÃ¤istÃ¤ vuoroa, ei allergiaa kohteen lemmikeille
+        - Vapaa-tilaiset omana ryhmÃ¤nÃ¤Ã¤n
 
 Frontend:
     React
@@ -16,29 +16,29 @@ Frontend:
 
 Backend:
     Express (Netlify Function, serverless-http)
-    Postgres (Netlify DB)
+    Postgres (Netlify Database)
 
 Julkaisu:
     Netlify
 
 Db:
-    Työntekijä:
+    TyÃ¶ntekijÃ¤:
         - Nimi
             (Elli Esimerkki)
         - Status
-            (Töissä)(Vapaa)(Sairas)
+            (TÃ¶issÃ¤)(Vapaa)(Sairas)
         - Allergiat
-            (Koira)(Kissa), tyhjä = ei
+            (Koira)(Kissa), tyhjÃ¤ = ei
     Kohde:
         - Osoite
             (Osoite, Postikoodi, Kaupunki)
         - Status
-            (Odottaa)(Käynnissä)(Valmis)
+            (Odottaa)(KÃ¤ynnissÃ¤)(Valmis)
         - Varaus
             (PVM)(Kello)
         - Kesto
             (minuutteina)
-        - Tekijä
-            (työntekijä, tyhjä = ilman tekijää)
+        - TekijÃ¤
+            (tyÃ¶ntekijÃ¤, tyhjÃ¤ = ilman tekijÃ¤Ã¤)
         - Lemmikit
-            (Koira)(Kissa), tyhjä = ei
+            (Koira)(Kissa), tyhjÃ¤ = ei
