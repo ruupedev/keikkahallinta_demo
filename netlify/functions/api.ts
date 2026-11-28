@@ -3,12 +3,12 @@
 // funktion, jolle Netlify ei konfiguroi yhteyttä automaattisesti. Osoite luetaan siksi
 // ympäristömuuttujasta: NETLIFY_DB_URL, tai käsin asetettu DATABASE_URL.
 
-import express, { Router } from "express";
+import express, { Router, type Response } from "express";
 import serverless from "serverless-http";
 import { getDatabase, type DatabaseConnection } from "@netlify/database";
 import { DEMODATA_SQL } from "../lib/demodata";
 import { arvioiTyontekija } from "../../src/sijaiset";
-import type { Kohde, Tyontekija } from "../../src/types";
+import type { Kohde, Tyoaika, Tyontekija } from "../../src/types";
 
 const TANAAN = "(now() AT TIME ZONE 'Europe/Helsinki')::date";
 
@@ -23,18 +23,113 @@ function tietokanta(): DatabaseConnection {
   return yhteys;
 }
 
+// Pool tai transaktion client: molemmilla on query().
+interface Kysely {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  query: (text: string, params?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }>;
+}
+const pool = (): Kysely => tietokanta().pool as unknown as Kysely;
+
 // Ajaa esimerkkidatan uudelleen (useita lauseita, yksi transaktio).
 async function lataaDemodata() {
-  await tietokanta().pool.query(`BEGIN; ${DEMODATA_SQL} COMMIT;`);
+  await pool().query(`BEGIN; ${DEMODATA_SQL} COMMIT;`);
 }
 
-// Demo on aina "tälle päivälle": jos päivälle ei ole kohteita, data luodaan uudelleen.
+// Demo on aina "tälle päivälle": jos päivälle ei ole kohteita (tai työaikoja), data luodaan uudelleen.
 async function varmistaPaivanData() {
-  const { rows } = await tietokanta().pool.query(
-    `SELECT EXISTS (SELECT 1 FROM kohteet WHERE pvm = ${TANAAN}) AS on_dataa`,
+  const { rows } = await pool().query(
+    `SELECT EXISTS (SELECT 1 FROM kohteet WHERE pvm = ${TANAAN})
+        AND EXISTS (SELECT 1 FROM tyoajat) AS on_dataa`,
   );
   if (!rows[0].on_dataa) await lataaDemodata();
 }
+
+async function tanaan(q: Kysely): Promise<string> {
+  return (await q.query(`SELECT to_char(${TANAAN}, 'YYYY-MM-DD') AS pvm`)).rows[0].pvm;
+}
+
+// Kohteen kentät samassa muodossa kuin Kohde-tyyppi.
+const KOHDE_KENTAT = `
+  id, osoite, postinumero, kaupunki, status,
+  to_char(pvm, 'YYYY-MM-DD') AS pvm,
+  to_char(kello, 'HH24:MI')  AS kello,
+  kesto, tekija_id, lemmikit`;
+
+// Työntekijät Tyontekija-muodossa päivälle $1. Status lasketaan poissaoloista ja viikkorytmistä.
+function tyontekijaSql(ehto = "") {
+  return `
+    SELECT t.id, t.nimi, t.allergiat,
+      CASE
+        WHEN EXISTS (SELECT 1 FROM poissaolot p
+                     WHERE p.tyontekija_id = t.id AND $1::date BETWEEN p.alku AND p.loppu) THEN 'Sairas'
+        WHEN ta.alku IS NOT NULL THEN 'Töissä'
+        ELSE 'Vapaa'
+      END AS status,
+      CASE WHEN ta.alku IS NULL THEN NULL
+           ELSE json_build_object('alku', to_char(ta.alku, 'HH24:MI'), 'loppu', to_char(ta.loppu, 'HH24:MI'))
+      END AS tyoaika,
+      COALESCE((SELECT json_agg(json_build_object('viikonpaiva', v.viikonpaiva,
+                                                  'alku', to_char(v.alku, 'HH24:MI'),
+                                                  'loppu', to_char(v.loppu, 'HH24:MI'))
+                                ORDER BY v.viikonpaiva)
+                FROM tyoajat v WHERE v.tyontekija_id = t.id), '[]'::json) AS viikko,
+      COALESCE((SELECT json_agg(json_build_object('id', p.id,
+                                                  'alku', to_char(p.alku, 'YYYY-MM-DD'),
+                                                  'loppu', to_char(p.loppu, 'YYYY-MM-DD'))
+                                ORDER BY p.alku)
+                FROM poissaolot p WHERE p.tyontekija_id = t.id AND p.loppu >= $1::date), '[]'::json) AS poissaolot
+    FROM tyontekijat t
+    LEFT JOIN tyoajat ta ON ta.tyontekija_id = t.id AND ta.viikonpaiva = EXTRACT(ISODOW FROM $1::date)
+    ${ehto}
+    ORDER BY t.nimi`;
+}
+
+async function haeTyontekija(q: Kysely, pvm: string, id: number): Promise<Tyontekija | undefined> {
+  return (await q.query(tyontekijaSql("WHERE t.id = $2"), [pvm, id])).rows[0];
+}
+
+// --- Syötteen tarkistus ---
+
+const onPvm = (s: unknown): s is string =>
+  typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+const onKello = (s: unknown): s is string => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+const onId = (s: unknown) => Number.isInteger(Number(s)) && Number(s) > 0;
+
+class Keskeytys {
+  constructor(
+    public status: number,
+    public body: object,
+  ) {}
+}
+const keskeyta = (status: number, body: object): never => {
+  throw new Keskeytys(status, body);
+};
+
+// Ajaa fn:n transaktiossa. keskeyta() perii muutokset ja vastaa annetulla statuksella.
+async function transaktio<T>(res: Response, fn: (q: Kysely) => Promise<T>) {
+  const client = await tietokanta().pool.connect();
+  const q = client as unknown as Kysely;
+  try {
+    await q.query("BEGIN");
+    const tulos = await fn(q);
+    await q.query("COMMIT");
+    res.json(tulos);
+  } catch (err) {
+    await q.query("ROLLBACK").catch(() => {});
+    if (err instanceof Keskeytys) res.status(err.status).json(err.body);
+    else throw err;
+  } finally {
+    client.release();
+  }
+}
+
+// Lukitsee työntekijän rivin transaktion ajaksi, jotta samanaikaiset muutokset eivät mene ristiin.
+async function lukitseTyontekija(q: Kysely, id: number) {
+  const { rowCount } = await q.query("SELECT 1 FROM tyontekijat WHERE id = $1 FOR UPDATE", [id]);
+  if (!rowCount) keskeyta(404, { virhe: "Työntekijää ei löydy" });
+}
+
+// --- Reitit ---
 
 export const app = express();
 app.use(express.json());
@@ -47,23 +142,14 @@ api.get("/health", (_req, res) => {
 
 api.get("/tyontekijat", async (_req, res) => {
   await varmistaPaivanData();
-  const { rows } = await tietokanta().pool.query(
-    "SELECT id, nimi, status, allergiat FROM tyontekijat ORDER BY nimi",
-  );
+  const { rows } = await pool().query(tyontekijaSql(), [await tanaan(pool())]);
   res.json(rows);
 });
-
-// Kohteen kentät samassa muodossa kuin frontendin Kohde-tyyppi.
-const KOHDE_KENTAT = `
-  id, osoite, postinumero, kaupunki, status,
-  to_char(pvm, 'YYYY-MM-DD') AS pvm,
-  to_char(kello, 'HH24:MI')  AS kello,
-  kesto, tekija_id, lemmikit`;
 
 // Päivän kohteet (Suomen aikaa).
 api.get("/kohteet", async (_req, res) => {
   await varmistaPaivanData();
-  const { rows } = await tietokanta().pool.query(
+  const { rows } = await pool().query(
     `SELECT ${KOHDE_KENTAT} FROM kohteet WHERE pvm = ${TANAAN} ORDER BY kello, id`,
   );
   res.json(rows);
@@ -71,61 +157,136 @@ api.get("/kohteet", async (_req, res) => {
 
 // Asettaa tekijän kohteelle, jolla ei ole tekijää. Body: { tekija_id }.
 // Säännöt tarkistetaan uudelleen tuoreesta datasta, koska selaimen tieto voi olla vanha.
-// Kohde ja työntekijä lukitaan transaktion ajaksi, jotta kaksi samanaikaista
-// asetusta ei anna samalle tekijälle päällekkäisiä vuoroja.
+// Kohde ja työntekijä lukitaan, jotta kaksi samanaikaista asetusta ei anna samalle
+// tekijälle päällekkäisiä vuoroja.
 api.patch("/kohteet/:id/tekija", async (req, res) => {
   const kohdeId = Number(req.params.id);
   const tekijaId = Number(req.body?.tekija_id);
-  if (!Number.isInteger(kohdeId) || !Number.isInteger(tekijaId)) {
+  if (!onId(kohdeId) || !onId(tekijaId)) {
     res.status(400).json({ virhe: "Virheellinen kohde tai tekijä" });
     return;
   }
 
-  const client = await tietokanta().pool.connect();
-  const keskeyta = async (status: number, body: object) => {
-    await client.query("ROLLBACK");
-    res.status(status).json(body);
-  };
-
-  try {
-    await client.query("BEGIN");
-
-    const kohde = (
-      await client.query<Kohde>(`SELECT ${KOHDE_KENTAT} FROM kohteet WHERE id = $1 FOR UPDATE`, [kohdeId])
+  await transaktio(res, async (q) => {
+    const kohde: Kohde | undefined = (
+      await q.query(`SELECT ${KOHDE_KENTAT} FROM kohteet WHERE id = $1 FOR UPDATE`, [kohdeId])
     ).rows[0];
-    if (!kohde) return await keskeyta(404, { virhe: "Kohdetta ei löydy" });
-    if (kohde.tekija_id !== null) return await keskeyta(409, { virhe: "Kohteella on jo tekijä" });
+    if (!kohde) return keskeyta(404, { virhe: "Kohdetta ei löydy" });
+    if (kohde.tekija_id !== null) return keskeyta(409, { virhe: "Kohteella on jo tekijä" });
 
-    const tyontekija = (
-      await client.query<Tyontekija>(
-        "SELECT id, nimi, status, allergiat FROM tyontekijat WHERE id = $1 FOR UPDATE",
-        [tekijaId],
-      )
-    ).rows[0];
-    if (!tyontekija) return await keskeyta(404, { virhe: "Työntekijää ei löydy" });
-
-    const paivanKohteet = (
-      await client.query<Kohde>(`SELECT ${KOHDE_KENTAT} FROM kohteet WHERE pvm = $1::date`, [kohde.pvm])
+    await lukitseTyontekija(q, tekijaId);
+    const tyontekija = (await haeTyontekija(q, kohde.pvm, tekijaId))!;
+    const paivanKohteet: Kohde[] = (
+      await q.query(`SELECT ${KOHDE_KENTAT} FROM kohteet WHERE pvm = $1::date`, [kohde.pvm])
     ).rows;
+
     const arvio = arvioiTyontekija(kohde, tyontekija, paivanKohteet);
     if (arvio.ryhma !== "sopii") {
-      return await keskeyta(409, { virhe: `${tyontekija.nimi} ei voi tehdä kohdetta`, syyt: arvio.syyt });
+      return keskeyta(409, { virhe: `${tyontekija.nimi} ei voi tehdä kohdetta`, syyt: arvio.syyt });
     }
 
-    const paivitetty = (
-      await client.query<Kohde>(
-        `UPDATE kohteet SET tekija_id = $1 WHERE id = $2 RETURNING ${KOHDE_KENTAT}`,
-        [tekijaId, kohdeId],
-      )
-    ).rows[0];
-    await client.query("COMMIT");
-    res.json(paivitetty);
-  } catch (err) {
-    await client.query("ROLLBACK").catch(() => {});
-    throw err;
-  } finally {
-    client.release();
+    return (
+      await q.query(`UPDATE kohteet SET tekija_id = $1 WHERE id = $2 RETURNING ${KOHDE_KENTAT}`, [
+        tekijaId,
+        kohdeId,
+      ])
+    ).rows[0] as Kohde;
+  });
+});
+
+// Korvaa työntekijän viikkorytmin. Body: { viikko: [{ viikonpaiva, alku, loppu }] }.
+// Puuttuva viikonpäivä = vapaa.
+api.put("/tyontekijat/:id/tyoajat", async (req, res) => {
+  const id = Number(req.params.id);
+  const viikko: unknown = req.body?.viikko;
+  const kunnossa =
+    onId(id) &&
+    Array.isArray(viikko) &&
+    viikko.every(
+      (p) =>
+        Number.isInteger(p?.viikonpaiva) &&
+        p.viikonpaiva >= 1 &&
+        p.viikonpaiva <= 7 &&
+        onKello(p.alku) &&
+        onKello(p.loppu) &&
+        p.alku < p.loppu,
+    ) &&
+    new Set(viikko.map((p) => p.viikonpaiva)).size === viikko.length;
+  if (!kunnossa) {
+    res.status(400).json({ virhe: "Virheellinen työaika: alun pitää olla ennen loppua" });
+    return;
   }
+
+  await transaktio(res, async (q) => {
+    await lukitseTyontekija(q, id);
+    await q.query("DELETE FROM tyoajat WHERE tyontekija_id = $1", [id]);
+    for (const p of viikko as Tyoaika[]) {
+      await q.query("INSERT INTO tyoajat (tyontekija_id, viikonpaiva, alku, loppu) VALUES ($1, $2, $3, $4)", [
+        id,
+        p.viikonpaiva,
+        p.alku,
+        p.loppu,
+      ]);
+    }
+    return haeTyontekija(q, await tanaan(q), id);
+  });
+});
+
+// Sairastumisen esikatselu: mitkä Odottaa-kohteet vapautuisivat. ?alku=YYYY-MM-DD&loppu=YYYY-MM-DD
+api.get("/tyontekijat/:id/sairastuminen", async (req, res) => {
+  const id = Number(req.params.id);
+  const { alku, loppu } = req.query;
+  if (!onId(id) || !onPvm(alku) || !onPvm(loppu) || alku > loppu) {
+    res.status(400).json({ virhe: "Virheellinen ajanjakso" });
+    return;
+  }
+  const { rows } = await pool().query(
+    `SELECT ${KOHDE_KENTAT} FROM kohteet
+     WHERE tekija_id = $1 AND status = 'Odottaa' AND pvm BETWEEN $2::date AND $3::date
+     ORDER BY pvm, kello`,
+    [id, alku, loppu],
+  );
+  res.json(rows);
+});
+
+// Merkitsee työntekijän sairaaksi. Body: { alku, loppu }.
+// Ajanjakson Odottaa-kohteet jäävät ilman tekijää; Käynnissä- ja Valmis-kohteet pysyvät.
+api.post("/tyontekijat/:id/poissaolot", async (req, res) => {
+  const id = Number(req.params.id);
+  const { alku, loppu } = req.body ?? {};
+  if (!onId(id) || !onPvm(alku) || !onPvm(loppu) || alku > loppu) {
+    res.status(400).json({ virhe: "Virheellinen ajanjakso: alun pitää olla ennen loppua" });
+    return;
+  }
+
+  await transaktio(res, async (q) => {
+    await lukitseTyontekija(q, id);
+    await q.query("INSERT INTO poissaolot (tyontekija_id, alku, loppu) VALUES ($1, $2, $3)", [id, alku, loppu]);
+    const vapautetut: Kohde[] = (
+      await q.query(
+        `UPDATE kohteet SET tekija_id = NULL
+         WHERE tekija_id = $1 AND status = 'Odottaa' AND pvm BETWEEN $2::date AND $3::date
+         RETURNING ${KOHDE_KENTAT}`,
+        [id, alku, loppu],
+      )
+    ).rows;
+    return { vapautetut };
+  });
+});
+
+// Poistaa poissaolon. Vapautuneita kohteita ei palauteta automaattisesti.
+api.delete("/poissaolot/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!onId(id)) {
+    res.status(400).json({ virhe: "Virheellinen poissaolo" });
+    return;
+  }
+  const { rowCount } = await pool().query("DELETE FROM poissaolot WHERE id = $1", [id]);
+  if (!rowCount) {
+    res.status(404).json({ virhe: "Poissaoloa ei löydy" });
+    return;
+  }
+  res.json({ ok: true });
 });
 
 // Palauttaa demon alkutilaan.

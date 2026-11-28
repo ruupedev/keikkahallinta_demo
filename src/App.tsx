@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiVirhe, asetaTekija, haeKohteet, haeTyontekijat } from "./api";
 import KohdeKortti from "./KohdeKortti";
+import TyontekijaKortti from "./TyontekijaKortti";
 import TyontekijaLista from "./TyontekijaLista";
 import type { Kohde, KohdeStatus, Tyontekija } from "./types";
 
@@ -20,6 +21,8 @@ export default function App() {
   const [tallentaa, setTallentaa] = useState(false);
   const [asetusVirhe, setAsetusVirhe] = useState<{ viesti: string; syyt: string[] } | null>(null);
   const [ilmoitus, setIlmoitus] = useState<string | null>(null);
+  const [avoinTyontekijaId, setAvoinTyontekijaId] = useState<number | null>(null);
+  const avoinTyontekija = tyontekijat.find((t) => t.id === avoinTyontekijaId) ?? null;
 
   // Valinta koskee vain kohteita ilman tekijää (jos kohde sai tekijän, valinta raukeaa).
   const valittuKohde = kohteet.find((k) => k.id === valittuId && k.tekija_id === null) ?? null;
@@ -128,9 +131,23 @@ export default function App() {
               setAsetusVirhe(null);
             }}
             onAseta={asetaTekijaksi}
+            onAvaa={setAvoinTyontekijaId}
             tallentaa={tallentaa}
           />
         </div>
+      )}
+      {avoinTyontekija && (
+        <TyontekijaKortti
+          key={avoinTyontekija.id}
+          tyontekija={avoinTyontekija}
+          kohteet={kohteet}
+          onSulje={() => setAvoinTyontekijaId(null)}
+          onMuutos={async (viesti) => {
+            await lataaData();
+            setAsetusVirhe(null);
+            setIlmoitus(viesti);
+          }}
+        />
       )}
     </main>
   );

@@ -1,14 +1,35 @@
-// Yhteiset tyypit: vastaavat db/schema.sql:n tauluja.
+// Yhteiset tyypit frontendille ja backendille. Vastaavat tietokannan tauluja
+// (netlify/database/migrations/) siinä muodossa kuin API ne palauttaa.
 
 export type Elain = "Koira" | "Kissa";
 export type TyontekijaStatus = "Töissä" | "Vapaa" | "Sairas";
 export type KohdeStatus = "Odottaa" | "Käynnissä" | "Valmis";
 
+export interface Aikavali {
+  alku: string;  // HH:MM
+  loppu: string; // HH:MM
+}
+
+// Viikkorytmin yksi päivä. 1 = maanantai ... 7 = sunnuntai (ISO).
+export interface Tyoaika extends Aikavali {
+  viikonpaiva: number;
+}
+
+export interface Poissaolo {
+  id: number;
+  alku: string;  // YYYY-MM-DD
+  loppu: string; // YYYY-MM-DD
+}
+
 export interface Tyontekija {
   id: number;
   nimi: string;
-  status: TyontekijaStatus;
   allergiat: Elain[];
+  // Lasketaan päivälle: Sairas, jos poissaolo osuu päivälle; Töissä, jos päivälle on työaika; muuten Vapaa.
+  status: TyontekijaStatus;
+  tyoaika: Aikavali | null;  // päivän työaika viikkorytmistä
+  viikko: Tyoaika[];         // koko viikkorytmi, vain työpäivät
+  poissaolot: Poissaolo[];   // nykyiset ja tulevat
 }
 
 export interface Kohde {

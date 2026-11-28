@@ -1,4 +1,4 @@
-import type { Kohde, Tyontekija } from "./types";
+import type { Kohde, Tyoaika, Tyontekija } from "./types";
 
 // Virhe, jonka backend palauttaa: viesti ja mahdolliset syyt (esim. miksi tekijä ei sovi).
 export class ApiVirhe extends Error {
@@ -23,9 +23,24 @@ async function kutsu<T>(polku: string, init?: RequestInit): Promise<T> {
 export const haeTyontekijat = () => kutsu<Tyontekija[]>("/tyontekijat");
 export const haeKohteet = () => kutsu<Kohde[]>("/kohteet");
 
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
 export const asetaTekija = (kohdeId: number, tekijaId: number) =>
-  kutsu<Kohde>(`/kohteet/${kohdeId}/tekija`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ tekija_id: tekijaId }),
-  });
+  kutsu<Kohde>(`/kohteet/${kohdeId}/tekija`, json("PATCH", { tekija_id: tekijaId }));
+
+export const tallennaTyoajat = (tyontekijaId: number, viikko: Tyoaika[]) =>
+  kutsu<Tyontekija>(`/tyontekijat/${tyontekijaId}/tyoajat`, json("PUT", { viikko }));
+
+// Mitkä Odottaa-kohteet vapautuisivat, jos työntekijä merkitään sairaaksi ajalle alku-loppu.
+export const esikatseleSairastuminen = (tyontekijaId: number, alku: string, loppu: string) =>
+  kutsu<Kohde[]>(`/tyontekijat/${tyontekijaId}/sairastuminen?alku=${alku}&loppu=${loppu}`);
+
+export const merkitseSairaaksi = (tyontekijaId: number, alku: string, loppu: string) =>
+  kutsu<{ vapautetut: Kohde[] }>(`/tyontekijat/${tyontekijaId}/poissaolot`, json("POST", { alku, loppu }));
+
+export const poistaPoissaolo = (poissaoloId: number) =>
+  kutsu<{ ok: true }>(`/poissaolot/${poissaoloId}`, { method: "DELETE" });

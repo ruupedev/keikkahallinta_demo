@@ -4,7 +4,12 @@
 // Backend ajaa tämän, kun päivälle ei ole kohteita, tai kun demo nollataan.
 // Päivä lasketaan Suomen ajassa.
 //
-// Testiskenaario: merkitse Elli Esimerkki sairaaksi.
+// Työajat (joka päivä, myös viikonloppuna, jotta demo toimii minä päivänä tahansa):
+//   Elli 07-16, Matti 07-14, Sanna 07-17, Pekka 07-18, Olli 07-17, Kalle 07-15.
+//   Liisa 07-17 kaikkina muina päivinä paitsi tänään -> tänään Vapaa.
+//   Kalle on sairaana eilisestä ylihuomiseen -> tänään Sairas.
+//
+// Testiskenaario: merkitse Elli Esimerkki sairaaksi tälle päivälle.
 //   Ellin Valmis-kohde (07:00) pysyy hänellä, kolme Odottaa-kohdetta jää ilman tekijää.
 //
 //   Hämeenkatu 08:30-10:00, koira
@@ -19,25 +24,44 @@
 //     Sanna: seuraava vuoro alkaa 13:00               -> EHDOLLA (reunatapaus)
 //   Mallikuja 14:30-15:30, ei lemmikkejä
 //     Olli:  päällekkäinen vuoro (14:00-16:00)        -> ei ehdolla
-//     Matti, Sanna, Pekka                             -> EHDOLLA
+//     Matti: työaika päättyy 14:00                    -> ei ehdolla
+//     Sanna, Pekka                                    -> EHDOLLA
 //   Kaikissa: Liisa (Vapaa) omana ryhmänään, Kalle (Sairas) ei koskaan ehdolla.
 
 export const DEMODATA_SQL = `
 SELECT pg_advisory_xact_lock(4242);
 
 DELETE FROM kohteet;
-DELETE FROM tyontekijat;
+DELETE FROM tyontekijat;  -- poistaa myös työajat ja poissaolot (ON DELETE CASCADE)
 
-INSERT INTO tyontekijat (id, nimi, status, allergiat) VALUES
-    (1, 'Elli Esimerkki',   'Töissä', '{}'),
-    (2, 'Matti Malli',      'Töissä', '{Koira}'),
-    (3, 'Sanna Sijainen',   'Töissä', '{}'),
-    (4, 'Pekka Testinen',   'Töissä', '{Kissa}'),
-    (5, 'Olli Oivallinen',  'Töissä', '{}'),
-    (6, 'Liisa Lomalainen', 'Vapaa',  '{}'),
-    (7, 'Kalle Kuumeinen',  'Sairas', '{Koira,Kissa}');
+INSERT INTO tyontekijat (id, nimi, allergiat) VALUES
+    (1, 'Elli Esimerkki',   '{}'),
+    (2, 'Matti Malli',      '{Koira}'),
+    (3, 'Sanna Sijainen',   '{}'),
+    (4, 'Pekka Testinen',   '{Kissa}'),
+    (5, 'Olli Oivallinen',  '{}'),
+    (6, 'Liisa Lomalainen', '{}'),
+    (7, 'Kalle Kuumeinen',  '{Koira,Kissa}');
 
 SELECT setval('tyontekijat_id_seq', (SELECT MAX(id) FROM tyontekijat));
+
+INSERT INTO tyoajat (tyontekija_id, viikonpaiva, alku, loppu)
+SELECT t.id, pv, t.alku::time, t.loppu::time
+FROM (VALUES
+    (1, '07:00', '16:00'),
+    (2, '07:00', '14:00'),
+    (3, '07:00', '17:00'),
+    (4, '07:00', '18:00'),
+    (5, '07:00', '17:00'),
+    (6, '07:00', '17:00'),
+    (7, '07:00', '15:00')
+) AS t(id, alku, loppu)
+CROSS JOIN generate_series(1, 7) AS pv
+WHERE NOT (t.id = 6 AND pv = EXTRACT(ISODOW FROM (now() AT TIME ZONE 'Europe/Helsinki'))::int);
+
+INSERT INTO poissaolot (tyontekija_id, alku, loppu)
+SELECT 7, p.tanaan - 1, p.tanaan + 2
+FROM (SELECT (now() AT TIME ZONE 'Europe/Helsinki')::date AS tanaan) AS p;
 
 INSERT INTO kohteet (osoite, postinumero, kaupunki, status, pvm, kello, kesto, tekija_id, lemmikit)
 SELECT v.osoite, v.postinumero, v.kaupunki, v.status, p.tanaan, v.kello::time, v.kesto, v.tekija_id, v.lemmikit::text[]

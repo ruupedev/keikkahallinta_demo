@@ -1,8 +1,9 @@
 // Työntekijälista. Kun kohde on valittu, lista näyttää kuka sen voisi tehdä:
 // sopivat ensin (vihreä), vapaat omana ryhmänään, muut himmennettyinä syineen.
+// Työntekijän klikkaus avaa työntekijäkortin (paitsi sopivan, joka asetetaan tekijäksi).
 
 import { Fragment } from "react";
-import { loppuaika } from "./aika";
+import { loppuaika, pvmFi, tanaanPvm } from "./aika";
 import { arvioiSijaiset, type SijaisArvio } from "./sijaiset";
 import type { Kohde, Tyontekija, TyontekijaStatus } from "./types";
 
@@ -12,6 +13,7 @@ interface Props {
   valittuKohde: Kohde | null;
   onTyhjenna: () => void;
   onAseta: (tekijaId: number) => void;
+  onAvaa: (tekijaId: number) => void;
   tallentaa: boolean;
 }
 
@@ -36,6 +38,7 @@ export default function TyontekijaLista({
   valittuKohde,
   onTyhjenna,
   onAseta,
+  onAvaa,
   tallentaa,
 }: Props) {
   const kohteita = (id: number) => kohteet.filter((k) => k.tekija_id === id).length;
@@ -52,6 +55,22 @@ export default function TyontekijaLista({
       );
   const arvio = (id: number) => arviot?.find((a) => a.tyontekija.id === id);
   const sopivia = arviot?.filter((a) => a.ryhma === "sopii").length ?? 0;
+
+  // Sopivan klikkaus valinnan aikana asettaa tekijäksi, muuten avataan työntekijäkortti.
+  const klikkaa = (id: number, a: SijaisArvio | undefined) => {
+    if (tallentaa) return;
+    if (a?.ryhma === "sopii") onAseta(id);
+    else onAvaa(id);
+  };
+
+  // "Sairas 27.11.–30.11." tälle päivälle osuvasta poissaolosta.
+  const sairasTanaan = (t: Tyontekija) => {
+    const nyt = tanaanPvm();
+    const p = t.poissaolot.find((x) => x.alku <= nyt && nyt <= x.loppu);
+    if (!p) return null;
+    const lyhyt = (pvm: string) => pvmFi(pvm).replace(/\d{4}$/, "");
+    return p.alku === p.loppu ? `vain tänään` : `${lyhyt(p.alku)}–${lyhyt(p.loppu)}`;
+  };
 
   return (
     <aside className="tyontekijat">
@@ -88,26 +107,30 @@ export default function TyontekijaLista({
             <Fragment key={t.id}>
               {uusiRyhma && <li className="tyontekija__ryhma">{ryhmaOtsikko[a.ryhma]}</li>}
               <li
-                className={`tyontekija ${a ? `tyontekija--${a.ryhma}` : ""} ${tallentaa ? "tyontekija--odottaa" : ""}`}
-                {...(a?.ryhma === "sopii" && {
-                  role: "button",
-                  tabIndex: 0,
-                  "aria-disabled": tallentaa,
-                  title: `Aseta ${t.nimi} tekijäksi`,
-                  onClick: () => onAseta(t.id),
-                  onKeyDown: (e: React.KeyboardEvent) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onAseta(t.id);
-                    }
-                  },
-                })}
+                className={`tyontekija tyontekija--klikattava ${a ? `tyontekija--${a.ryhma}` : ""} ${tallentaa ? "tyontekija--odottaa" : ""}`}
+                role="button"
+                tabIndex={0}
+                aria-disabled={tallentaa}
+                title={a?.ryhma === "sopii" ? `Aseta ${t.nimi} tekijäksi` : `Avaa ${t.nimi}`}
+                onClick={() => klikkaa(t.id, a)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    klikkaa(t.id, a);
+                  }
+                }}
               >
                 <div className="tyontekija__rivi">
                   <strong>{t.nimi}</strong>
                   <span className={`status status--${statusLuokka[t.status]}`}>{t.status}</span>
                 </div>
                 <div className="tyontekija__tiedot">
+                  {t.status === "Töissä" && t.tyoaika && (
+                    <span>
+                      {t.tyoaika.alku}–{t.tyoaika.loppu}
+                    </span>
+                  )}
+                  {t.status === "Sairas" && sairasTanaan(t) && <span>{sairasTanaan(t)}</span>}
                   <span>{kohteita(t.id) === 1 ? "1 kohde" : `${kohteita(t.id)} kohdetta`} tänään</span>
                   {!a && t.allergiat.length > 0 && (
                     <span className="allergia">Allergia: {t.allergiat.join(", ")}</span>

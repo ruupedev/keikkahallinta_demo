@@ -1,8 +1,9 @@
 // Kuka voisi tehdä kohteen? Arvioi jokaisen työntekijän yhtä kohdetta vasten.
 //
-// Sopii:  status Töissä, ei päällekkäistä vuoroa, ei allergiaa kohteen lemmikeille.
+// Sopii:  status Töissä, kohde mahtuu työaikaan, ei päällekkäistä vuoroa,
+//         ei allergiaa kohteen lemmikeille.
 // Vapaa:  muuten sopisi, mutta on vapaapäivällä. Näytetään omana ryhmänään.
-// Ei:     sairas, allerginen tai päällekkäinen vuoro. Syyt kerrotaan.
+// Ei:     sairas, työajan ulkopuolella, allerginen tai päällekkäinen vuoro. Syyt kerrotaan.
 //
 // Vuorot ovat päällekkäin, jos ne menevät oikeasti limittäin. Kun toinen päättyy
 // samaan aikaan kuin toinen alkaa (esim. 11:00 ja 11:00), se ei ole päällekkäisyys.
@@ -29,6 +30,14 @@ export function arvioiTyontekija(kohde: Kohde, tyontekija: Tyontekija, kohteet: 
   const syyt: string[] = [];
 
   if (tyontekija.status === "Sairas") syyt.push("Sairas");
+
+  const ta = tyontekija.tyoaika;
+  if (tyontekija.status === "Töissä" && ta) {
+    const alku = minuuteiksi(kohde.kello);
+    if (alku < minuuteiksi(ta.alku) || alku + kohde.kesto > minuuteiksi(ta.loppu)) {
+      syyt.push(`Työaika ${ta.alku}–${ta.loppu}`);
+    }
+  }
 
   const allergiat = tyontekija.allergiat.filter((a) => kohde.lemmikit.includes(a));
   if (allergiat.length > 0) syyt.push(`Allergia: ${allergiat.join(", ")}`);

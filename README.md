@@ -12,12 +12,15 @@ Päivän kohteet, tekijän vaihto ja status: **Odottaa → Käynnissä → Valmi
 
 ## Poikkeus: työntekijä sairastuu
 
-- Hänen Odottaa-kohteensa jäävät ilman tekijää.
+- Työntekijäkortista merkitään sairaaksi ja valitaan ajanjakso kalenterista.
+- Kortti näyttää ensin, mitkä kohteet vapautuisivat. Vasta vahvistuksen jälkeen ajanjakson Odottaa-kohteet jäävät ilman tekijää.
 - Jokaiselle kohteelle ehdotetaan sijaista. Ehdolla ovat ne, jotka ovat:
   - töissä
+  - työaikansa puitteissa (kohde mahtuu kokonaan työaikaan)
   - ilman päällekkäistä vuoroa
   - ilman allergiaa kohteen lemmikeille.
 - Vapaa-tilaiset näytetään omana ryhmänään.
+- Sopivaa työntekijää klikkaamalla hänet asetetaan tekijäksi. Backend tarkistaa säännöt uudelleen ennen tallennusta.
 
 ## Tekniikka
 
@@ -32,11 +35,14 @@ Päivän kohteet, tekijän vaihto ja status: **Odottaa → Käynnissä → Valmi
 
 **Työntekijä**
 
-| Kenttä    | Arvot                                  |
-| --------- | -------------------------------------- |
-| Nimi      | esim. Elli Esimerkki                   |
-| Status    | Töissä / Vapaa / Sairas                |
-| Allergiat | Koira, Kissa (tyhjä = ei allergioita)  |
+| Kenttä       | Arvot                                                  |
+| ------------ | ------------------------------------------------------ |
+| Nimi         | esim. Elli Esimerkki                                   |
+| Allergiat    | Koira, Kissa (tyhjä = ei allergioita)                  |
+| Työaika      | viikkorytmi: viikonpäivälle alku ja loppu, muuten vapaa |
+| Poissaolot   | sairas ajalla alku–loppu                               |
+
+Status lasketaan päivälle: **Sairas**, jos poissaolo osuu päivälle, muuten **Töissä**, jos päivälle on työaika, muuten **Vapaa**.
 
 **Kohde**
 

@@ -231,3 +231,85 @@ h1 { font-size: 1.6rem; margin: 0 0 20px; }
   border: 1px solid var(--reuna);
   color: var(--heikko);
 }
+
+/* Klikattava työntekijärivi */
+.tyontekija--klikattava { cursor: pointer; border-radius: 6px; }
+.tyontekija--klikattava:not(.tyontekija--sopii):not(.tyontekija--vapaa):not(.tyontekija--ei):hover { background: #f6f6f3; }
+.tyontekija--klikattava:focus-visible { outline: 3px solid #1b4f91; outline-offset: 2px; }
+
+/* Napit */
+.nappi {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid #1b4f91;
+  background: #1b4f91;
+  color: #fff;
+  cursor: pointer;
+}
+.nappi:disabled { opacity: 0.45; cursor: not-allowed; }
+.nappi--vaara { background: #c0392b; border-color: #c0392b; }
+.heikko { color: var(--heikko); font-size: 0.9rem; }
+
+/* Työntekijäkortti (modaali) */
+.tkortti {
+  border: none;
+  border-radius: 12px;
+  padding: 0;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  color: inherit;
+}
+.tkortti::backdrop { background: rgba(20, 20, 18, 0.45); }
+.tkortti__sisalto { padding: 20px 22px; display: flex; flex-direction: column; gap: 4px; }
+.tkortti__otsikko { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tkortti__otsikko h2 { margin: 0 0 6px; font-size: 1.3rem; }
+.tkortti__tiedot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 0.9rem; }
+.tkortti__sulje {
+  background: none;
+  border: none;
+  font-size: 1.1rem;
+  cursor: pointer;
+  color: var(--heikko);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.tkortti__sulje:hover { background: #f0f0ec; }
+.tkortti__osio { border-top: 1px solid var(--reuna); padding-top: 14px; margin-top: 12px; }
+.tkortti__osio h3 { margin: 0 0 8px; font-size: 1rem; }
+.tkortti__osio p { margin: 0 0 8px; }
+.tkortti__kohteet, .tkortti__poissaolot { list-style: none; margin: 0 0 10px; padding: 0; font-size: 0.92rem; }
+.tkortti__kohteet li, .tkortti__poissaolot li { padding: 4px 0; }
+.tkortti__poissaolot li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+
+/* Viikkorytmi */
+.viikko { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 12px; }
+.viikko__paiva { display: flex; align-items: center; gap: 12px; min-height: 34px; }
+.viikko__nimi { display: flex; align-items: center; gap: 6px; width: 56px; font-weight: 600; cursor: pointer; }
+.viikko__ajat { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.viikko__ajat input, .sairastuminen input {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 4px 6px;
+  border: 1px solid var(--reuna);
+  border-radius: 6px;
+}
+.viikko__ajat .virhe { font-size: 0.8rem; }
+
+/* Sairastuminen */
+.sairastuminen {
+  background: #fdf2f1;
+  border: 1px solid #f0c4bf;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sairastuminen__jakso { display: flex; flex-wrap: wrap; gap: 12px; }
+.sairastuminen__jakso label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.sairastuminen__napit { display: flex; align-items: center; gap: 14px; }
+.sairastuminen p { margin: 0; }

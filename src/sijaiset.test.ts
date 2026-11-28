@@ -6,14 +6,32 @@ import type { Elain, Kohde, KohdeStatus, Tyontekija } from "./types";
 
 const PVM = "2026-11-28";
 
+function tt(
+  id: number,
+  nimi: string,
+  status: Tyontekija["status"],
+  allergiat: Elain[],
+  tyoaika: [string, string] | null,
+): Tyontekija {
+  return {
+    id,
+    nimi,
+    status,
+    allergiat,
+    tyoaika: tyoaika && status === "Töissä" ? { alku: tyoaika[0], loppu: tyoaika[1] } : null,
+    viikko: [],
+    poissaolot: [],
+  };
+}
+
 const tyontekijat: Tyontekija[] = [
-  { id: 1, nimi: "Elli Esimerkki", status: "Töissä", allergiat: [] },
-  { id: 2, nimi: "Matti Malli", status: "Töissä", allergiat: ["Koira"] },
-  { id: 3, nimi: "Sanna Sijainen", status: "Töissä", allergiat: [] },
-  { id: 4, nimi: "Pekka Testinen", status: "Töissä", allergiat: ["Kissa"] },
-  { id: 5, nimi: "Olli Oivallinen", status: "Töissä", allergiat: [] },
-  { id: 6, nimi: "Liisa Lomalainen", status: "Vapaa", allergiat: [] },
-  { id: 7, nimi: "Kalle Kuumeinen", status: "Sairas", allergiat: ["Koira", "Kissa"] },
+  tt(1, "Elli Esimerkki", "Töissä", [], ["07:00", "16:00"]),
+  tt(2, "Matti Malli", "Töissä", ["Koira"], ["07:00", "14:00"]),
+  tt(3, "Sanna Sijainen", "Töissä", [], ["07:00", "17:00"]),
+  tt(4, "Pekka Testinen", "Töissä", ["Kissa"], ["07:00", "18:00"]),
+  tt(5, "Olli Oivallinen", "Töissä", [], ["07:00", "17:00"]),
+  tt(6, "Liisa Lomalainen", "Vapaa", [], null),
+  tt(7, "Kalle Kuumeinen", "Sairas", ["Koira", "Kissa"], ["07:00", "15:00"]),
 ];
 
 let seuraavaId = 1;
@@ -48,7 +66,7 @@ const hae = (osoite: string) => kohteet.find((k) => k.osoite === osoite)!;
 
 // Elli sairastuu: hänen Odottaa-kohteensa jäävät ilman tekijää.
 function elliSairas() {
-  const t = tyontekijat.map((x) => (x.id === 1 ? { ...x, status: "Sairas" as const } : x));
+  const t = tyontekijat.map((x) => (x.id === 1 ? { ...x, status: "Sairas" as const, tyoaika: null } : x));
   const k = kohteet.map((x) => (x.tekija_id === 1 && x.status === "Odottaa" ? { ...x, tekija_id: null } : x));
   return { t, k, hae: (osoite: string) => k.find((x) => x.osoite === osoite)! };
 }
@@ -68,6 +86,21 @@ describe("paallekkain", () => {
   });
   it("eri päivien vuorot eivät ole päällekkäin", () => {
     expect(paallekkain(hae("Testitie 4"), { ...hae("Kokeilukatu 15 A 2"), pvm: "2026-11-29" })).toBe(false);
+  });
+});
+
+describe("työaika", () => {
+  const matti = tyontekijat[1]; // 07:00-14:00
+  const vapaaKohde = (kello: string, kesto: number) => ({ ...hae("Pilottipolku 1"), kello, kesto, lemmikit: [] });
+
+  it("kohde, joka päättyy täsmälleen työajan loppuun, mahtuu", () => {
+    expect(arvioiSijaiset(vapaaKohde("13:30", 30), [matti], []).at(0)!.ryhma).toBe("sopii");
+  });
+  it("kohde, joka jatkuu yli työajan, ei mahdu", () => {
+    expect(arvioiSijaiset(vapaaKohde("13:30", 60), [matti], []).at(0)!.syyt).toEqual(["Työaika 07:00–14:00"]);
+  });
+  it("kohde ennen työajan alkua ei mahdu", () => {
+    expect(arvioiSijaiset(vapaaKohde("06:00", 60), [matti], []).at(0)!.ryhma).toBe("ei");
   });
 });
 
@@ -94,9 +127,10 @@ describe("arvioiSijaiset: Elli sairastuu", () => {
     expect(r.sopii).toEqual(["Olli", "Sanna"]);
   });
 
-  it("Mallikuja 14:30-15:30: Matti, Pekka ja Sanna", () => {
-    const r = ryhmat(arvioiSijaiset(haeE("Mallikuja 9 C 21"), t, k));
-    expect(r.sopii).toEqual(["Matti", "Pekka", "Sanna"]);
+  it("Mallikuja 14:30-15:30: Pekka ja Sanna (Matin työaika päättyy 14:00)", () => {
+    const arviot = arvioiSijaiset(haeE("Mallikuja 9 C 21"), t, k);
+    expect(ryhmat(arviot).sopii).toEqual(["Pekka", "Sanna"]);
+    expect(arviot.find((a) => a.tyontekija.id === 2)!.syyt).toEqual(["Työaika 07:00–14:00"]);
   });
 
   it("sairas ei ole koskaan ehdolla, ja syy kerrotaan", () => {
