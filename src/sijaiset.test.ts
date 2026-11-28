@@ -43,7 +43,21 @@ function kohde(
   tekija_id: number | null,
   lemmikit: Elain[],
 ): Kohde {
-  return { id: seuraavaId++, osoite, postinumero: "33100", kaupunki: "Tampere", status, pvm: PVM, kello, kesto, tekija_id, lemmikit };
+  return {
+    id: seuraavaId++,
+    osoite,
+    postinumero: "33100",
+    kaupunki: "Tampere",
+    status,
+    pvm: PVM,
+    kello,
+    kesto,
+    tekija_id,
+    lemmikit,
+    asiakas_nimi: null,
+    asiakas_puhelin: null,
+    uusi_aika_ehdotettu: null,
+  };
 }
 
 const kohteet: Kohde[] = [

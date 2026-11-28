@@ -70,6 +70,11 @@ export default function KohdeKortti({ kohde, tekija, valittu = false, onValitse 
         {ilmanTekijaa ? (
           <>
             <strong className="tekija--puuttuu">Ilman tekijää</strong>
+            {kohde.uusi_aika_ehdotettu && (
+              <span className="tagi tagi--uusi-aika">
+                Uusi aika ehdotettu {kohde.uusi_aika_ehdotettu.slice(11)}
+              </span>
+            )}
             <span className="kortti__vihje">
               {valittu ? "Sopivat tekijät näkyvät listassa" : "Klikkaa nähdäksesi sopivat tekijät"}
             </span>

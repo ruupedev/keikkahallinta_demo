@@ -43,4 +43,16 @@ export interface Kohde {
   kesto: number; // minuutteina
   tekija_id: number | null; // null = ilman tekijää
   lemmikit: Elain[];
+  asiakas_nimi: string | null;
+  asiakas_puhelin: string | null;
+  uusi_aika_ehdotettu: string | null; // viimeisimmän uudelleenajoitusviestin aika (YYYY-MM-DDTHH:MM)
+}
+
+// Uudelleenajoituksen aikaehdotus. tekija_* kertoo työnjohtajalle, kuka ajan tekisi
+// (ei mene asiakkaan viestiin).
+export interface AikaEhdotus {
+  pvm: string;   // YYYY-MM-DD
+  kello: string; // HH:MM
+  tekija_id: number;
+  tekija_nimi: string;
 }

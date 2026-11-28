@@ -313,3 +313,53 @@ h1 { font-size: 1.6rem; margin: 0 0 20px; }
 .sairastuminen__jakso label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; }
 .sairastuminen__napit { display: flex; align-items: center; gap: 14px; }
 .sairastuminen p { margin: 0; }
+
+/* Uudelleenajoitus */
+.valinta__uudelleen {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 0 4px;
+  border-top: 1px dashed var(--varoitus);
+  margin-top: 4px;
+}
+.demo-huomio {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #eef3fb;
+  color: #1b4f91;
+  font-size: 0.85rem;
+}
+.ehdotukset { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ehdotukset label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--reuna);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ehdotukset label:has(input:checked) { border-color: #2e8b47; background: #f1f9f3; }
+.sms {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  background: #e9f5ec;
+  border-radius: 14px 14px 14px 4px;
+  padding: 12px 14px;
+  margin: 0 0 10px;
+  max-width: 420px;
+}
+.tagi {
+  align-self: flex-start;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.tagi--uusi-aika { background: #e2edfb; color: #1b4f91; }

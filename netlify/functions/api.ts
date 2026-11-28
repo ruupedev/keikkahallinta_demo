@@ -8,7 +8,9 @@ import serverless from "serverless-http";
 import { getDatabase, type DatabaseConnection } from "@netlify/database";
 import { DEMODATA_SQL } from "../lib/demodata";
 import { arvioiTyontekija } from "../../src/sijaiset";
-import type { Kohde, Tyoaika, Tyontekija } from "../../src/types";
+import { uudelleenajoitusViesti } from "../../src/tekstiviesti";
+import { ehdotaAjat, type PaivanTilanne } from "../../src/aikaehdotukset";
+import type { AikaEhdotus, Kohde, Tyoaika, Tyontekija } from "../../src/types";
 
 const TANAAN = "(now() AT TIME ZONE 'Europe/Helsinki')::date";
 
@@ -35,10 +37,11 @@ async function lataaDemodata() {
   await pool().query(`BEGIN; ${DEMODATA_SQL} COMMIT;`);
 }
 
-// Demo on aina "tälle päivälle": jos päivälle ei ole kohteita (tai työaikoja), data luodaan uudelleen.
+// Demo on aina "tälle päivälle": jos päivälle ei ole kohteita, data luodaan uudelleen.
+// Myös vanhan muotoinen data (ei työaikoja tai asiakkaita) luodaan uudelleen.
 async function varmistaPaivanData() {
   const { rows } = await pool().query(
-    `SELECT EXISTS (SELECT 1 FROM kohteet WHERE pvm = ${TANAAN})
+    `SELECT EXISTS (SELECT 1 FROM kohteet WHERE pvm = ${TANAAN} AND asiakas_nimi IS NOT NULL)
         AND EXISTS (SELECT 1 FROM tyoajat) AS on_dataa`,
   );
   if (!rows[0].on_dataa) await lataaDemodata();
@@ -53,7 +56,9 @@ const KOHDE_KENTAT = `
   id, osoite, postinumero, kaupunki, status,
   to_char(pvm, 'YYYY-MM-DD') AS pvm,
   to_char(kello, 'HH24:MI')  AS kello,
-  kesto, tekija_id, lemmikit`;
+  kesto, tekija_id, lemmikit, asiakas_nimi, asiakas_puhelin,
+  (SELECT to_char(max(v.lahetetty) AT TIME ZONE 'Europe/Helsinki', 'YYYY-MM-DD"T"HH24:MI')
+     FROM viestit v WHERE v.kohde_id = kohteet.id) AS uusi_aika_ehdotettu`;
 
 // Työntekijät Tyontekija-muodossa päivälle $1. Status lasketaan poissaoloista ja viikkorytmistä.
 function tyontekijaSql(ehto = "") {
@@ -287,6 +292,108 @@ api.delete("/poissaolot/:id", async (req, res) => {
     return;
   }
   res.json({ ok: true });
+});
+
+// --- Uudelleenajoitus ---
+
+const EHDOTUSPAIVIA = 14;
+
+async function haeVapaaKohde(q: Kysely, id: number): Promise<Kohde> {
+  const kohde: Kohde | undefined = (await q.query(`SELECT ${KOHDE_KENTAT} FROM kohteet WHERE id = $1`, [id])).rows[0];
+  if (!kohde) return keskeyta(404, { virhe: "Kohdetta ei löydy" });
+  if (kohde.tekija_id !== null) return keskeyta(409, { virhe: "Kohteella on jo tekijä" });
+  if (!kohde.asiakas_puhelin) return keskeyta(409, { virhe: "Asiakkaan puhelinnumero puuttuu" });
+  return kohde;
+}
+
+// Kolme uutta aikaa seuraavilta päiviltä. Tälle päivälle vain aikoja, jotka alkavat
+// aikaisintaan tunnin päästä (Suomen aikaa).
+async function laskeEhdotukset(q: Kysely, kohde: Kohde): Promise<AikaEhdotus[]> {
+  const nyt = (
+    await q.query(`SELECT to_char(${TANAAN}, 'YYYY-MM-DD') AS pvm,
+                          EXTRACT(HOUR FROM now() AT TIME ZONE 'Europe/Helsinki') * 60
+                        + EXTRACT(MINUTE FROM now() AT TIME ZONE 'Europe/Helsinki') AS minuutit`)
+  ).rows[0];
+
+  const pvmt: string[] = (
+    await q.query(
+      `SELECT to_char(d, 'YYYY-MM-DD') AS pvm
+       FROM generate_series($1::date, $1::date + ($2::int - 1), interval '1 day') AS d`,
+      [nyt.pvm, EHDOTUSPAIVIA],
+    )
+  ).rows.map((r) => r.pvm);
+
+  const kohteet: Kohde[] = (
+    await q.query(`SELECT ${KOHDE_KENTAT} FROM kohteet WHERE pvm BETWEEN $1::date AND $2::date`, [
+      pvmt[0],
+      pvmt[pvmt.length - 1],
+    ])
+  ).rows;
+
+  const paivat: PaivanTilanne[] = [];
+  for (const pvm of pvmt) {
+    paivat.push({
+      pvm,
+      tyontekijat: (await q.query(tyontekijaSql(), [pvm])).rows,
+      kohteet: kohteet.filter((k) => k.pvm === pvm),
+    });
+  }
+  return ehdotaAjat(kohde, paivat, { pvm: nyt.pvm, minuutit: Number(nyt.minuutit) + 60 });
+}
+
+// Aikaehdotukset ja viestin esikatselu.
+api.get("/kohteet/:id/uudet-ajat", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!onId(id)) {
+    res.status(400).json({ virhe: "Virheellinen kohde" });
+    return;
+  }
+  await transaktio(res, async (q) => {
+    const kohde = await haeVapaaKohde(q, id);
+    const ehdotukset = await laskeEhdotukset(q, kohde);
+    return { ehdotukset, viesti: uudelleenajoitusViesti(kohde, ehdotukset) };
+  });
+});
+
+// "Lähettää" uudelleenajoitusviestin asiakkaalle. Demo: viesti tallennetaan vain viestilokiin.
+// Body: { ehdotukset: [{ pvm, kello }] } (1-3 kpl, työnjohtajan valitsemat).
+// Viestin teksti muodostetaan palvelimella, jotta tallennettu viesti on varmasti oikean muotoinen.
+api.post("/kohteet/:id/uudelleenajoitus", async (req, res) => {
+  const id = Number(req.params.id);
+  const ehdotukset: unknown = req.body?.ehdotukset;
+  const kunnossa =
+    onId(id) &&
+    Array.isArray(ehdotukset) &&
+    ehdotukset.length >= 1 &&
+    ehdotukset.length <= 3 &&
+    ehdotukset.every((e) => onPvm(e?.pvm) && onKello(e?.kello));
+  if (!kunnossa) {
+    res.status(400).json({ virhe: "Valitse 1-3 aikaa" });
+    return;
+  }
+
+  await transaktio(res, async (q) => {
+    const kohde = await haeVapaaKohde(q, id);
+    const valitut = (ehdotukset as { pvm: string; kello: string }[]).map(({ pvm, kello }) => ({ pvm, kello }));
+
+    // Ajat on voitu ehdottaa vanhentuneesta tilanteesta: niiden pitää olla yhä tuoreissa ehdotuksissa.
+    const tuoreet = await laskeEhdotukset(q, kohde);
+    const vanhentuneet = valitut.filter((v) => !tuoreet.some((t) => t.pvm === v.pvm && t.kello === v.kello));
+    if (vanhentuneet.length > 0) {
+      return keskeyta(409, { virhe: "Tilanne on muuttunut: kaikki valitut ajat eivät ole enää vapaina. Päivitä ehdotukset." });
+    }
+
+    const teksti = uudelleenajoitusViesti(kohde, valitut);
+    const viesti = (
+      await q.query(
+        `INSERT INTO viestit (kohde_id, puhelin, teksti, ehdotukset) VALUES ($1, $2, $3, $4)
+         RETURNING id, puhelin, teksti, to_char(lahetetty AT TIME ZONE 'Europe/Helsinki', 'YYYY-MM-DD"T"HH24:MI') AS lahetetty`,
+        [id, kohde.asiakas_puhelin, teksti, JSON.stringify(valitut)],
+      )
+    ).rows[0];
+    const paivitetty: Kohde = (await q.query(`SELECT ${KOHDE_KENTAT} FROM kohteet WHERE id = $1`, [id])).rows[0];
+    return { viesti, kohde: paivitetty };
+  });
 });
 
 // Palauttaa demon alkutilaan.

@@ -1,4 +1,4 @@
-import type { Kohde, Tyoaika, Tyontekija } from "./types";
+import type { AikaEhdotus, Kohde, Tyoaika, Tyontekija } from "./types";
 
 // Virhe, jonka backend palauttaa: viesti ja mahdolliset syyt (esim. miksi tekijä ei sovi).
 export class ApiVirhe extends Error {
@@ -41,6 +41,22 @@ export const esikatseleSairastuminen = (tyontekijaId: number, alku: string, lopp
 
 export const merkitseSairaaksi = (tyontekijaId: number, alku: string, loppu: string) =>
   kutsu<{ vapautetut: Kohde[] }>(`/tyontekijat/${tyontekijaId}/poissaolot`, json("POST", { alku, loppu }));
+
+export const haeUudetAjat = (kohdeId: number) =>
+  kutsu<{ ehdotukset: AikaEhdotus[]; viesti: string }>(`/kohteet/${kohdeId}/uudet-ajat`);
+
+export interface LahetettyViesti {
+  id: number;
+  puhelin: string;
+  teksti: string;
+  lahetetty: string; // YYYY-MM-DDTHH:MM
+}
+
+export const lahetaUudelleenajoitus = (kohdeId: number, ehdotukset: { pvm: string; kello: string }[]) =>
+  kutsu<{ viesti: LahetettyViesti; kohde: Kohde }>(
+    `/kohteet/${kohdeId}/uudelleenajoitus`,
+    json("POST", { ehdotukset }),
+  );
 
 export const poistaPoissaolo = (poissaoloId: number) =>
   kutsu<{ ok: true }>(`/poissaolot/${poissaoloId}`, { method: "DELETE" });

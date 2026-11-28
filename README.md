@@ -22,6 +22,14 @@ Päivän kohteet, tekijän vaihto ja status: **Odottaa → Käynnissä → Valmi
 - Vapaa-tilaiset näytetään omana ryhmänään.
 - Sopivaa työntekijää klikkaamalla hänet asetetaan tekijäksi. Backend tarkistaa säännöt uudelleen ennen tallennusta.
 
+## Poikkeus: tekijää ei löydy
+
+- Kohteelle, jolle kukaan ei sovi, voi tehdä **uudelleenajoituksen**. Sovellus etsii seuraavilta 14 päivältä kolme aikaa, joille löytyy sopiva tekijä. Kunkin päivän ajaksi valitaan se, joka on lähimpänä alkuperäistä kellonaikaa.
+- Asiakkaalle "lähetetään" tekstiviesti, jossa ehdotetaan uusia aikoja. Demossa viesti tallennetaan vain viestilokiin.
+- Viesti noudattaa tietosuojaa (GDPR):
+  - Syyksi kerrotaan "henkilöstön äkillinen este". Työntekijän sairaus on terveystieto, eikä sitä tai nimeä kerrota.
+  - Viestissä on vain etunimi, päivä ja kellonaika. Osoite jätetään pois.
+
 ## Tekniikka
 
 | Osa        | Valinta                                     |

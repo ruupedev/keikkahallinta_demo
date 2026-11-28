@@ -7,6 +7,7 @@ import { ApiVirhe, asetaTekija, haeKohteet, haeTyontekijat } from "./api";
 import KohdeKortti from "./KohdeKortti";
 import TyontekijaKortti from "./TyontekijaKortti";
 import TyontekijaLista from "./TyontekijaLista";
+import Uudelleenajoitus from "./Uudelleenajoitus";
 import type { Kohde, KohdeStatus, Tyontekija } from "./types";
 
 // Ryhmien järjestys näkymässä ylhäältä alas.
@@ -23,6 +24,8 @@ export default function App() {
   const [ilmoitus, setIlmoitus] = useState<string | null>(null);
   const [avoinTyontekijaId, setAvoinTyontekijaId] = useState<number | null>(null);
   const avoinTyontekija = tyontekijat.find((t) => t.id === avoinTyontekijaId) ?? null;
+  const [uudelleenajoitusId, setUudelleenajoitusId] = useState<number | null>(null);
+  const uudelleenajoitettava = kohteet.find((k) => k.id === uudelleenajoitusId) ?? null;
 
   // Valinta koskee vain kohteita ilman tekijää (jos kohde sai tekijän, valinta raukeaa).
   const valittuKohde = kohteet.find((k) => k.id === valittuId && k.tekija_id === null) ?? null;
@@ -132,9 +135,21 @@ export default function App() {
             }}
             onAseta={asetaTekijaksi}
             onAvaa={setAvoinTyontekijaId}
+            onUudelleenajoita={() => setUudelleenajoitusId(valittuKohde?.id ?? null)}
             tallentaa={tallentaa}
           />
         </div>
+      )}
+      {uudelleenajoitettava && (
+        <Uudelleenajoitus
+          key={uudelleenajoitettava.id}
+          kohde={uudelleenajoitettava}
+          onSulje={() => setUudelleenajoitusId(null)}
+          onLahetetty={(paivitetty, viesti) => {
+            setKohteet((nyt) => nyt.map((k) => (k.id === paivitetty.id ? paivitetty : k)));
+            setIlmoitus(viesti);
+          }}
+        />
       )}
       {avoinTyontekija && (
         <TyontekijaKortti

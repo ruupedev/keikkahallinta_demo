@@ -27,6 +27,10 @@
 //     Matti: työaika päättyy 14:00                    -> ei ehdolla
 //     Sanna, Pekka                                    -> EHDOLLA
 //   Kaikissa: Liisa (Vapaa) omana ryhmänään, Kalle (Sairas) ei koskaan ehdolla.
+//
+// Viimeistelykatu 16:30-18:00, koira: kukaan töissä oleva ei sovi -> uudelleenajoitus.
+//   Elli, Sanna, Olli: työaika loppuu ennen 18:00. Matti: allergia ja työaika.
+//   Pekka: päällekkäin Prototyypintie 16:00-17:30. Liisa: vapaalla.
 
 export const DEMODATA_SQL = `
 SELECT pg_advisory_xact_lock(4242);
@@ -63,28 +67,32 @@ INSERT INTO poissaolot (tyontekija_id, alku, loppu)
 SELECT 7, p.tanaan - 1, p.tanaan + 2
 FROM (SELECT (now() AT TIME ZONE 'Europe/Helsinki')::date AS tanaan) AS p;
 
-INSERT INTO kohteet (osoite, postinumero, kaupunki, status, pvm, kello, kesto, tekija_id, lemmikit)
-SELECT v.osoite, v.postinumero, v.kaupunki, v.status, p.tanaan, v.kello::time, v.kesto, v.tekija_id, v.lemmikit::text[]
+-- Asiakkaat ja puhelinnumerot ovat keksittyjä. Demo ei lähetä viestejä oikeasti.
+INSERT INTO kohteet (osoite, postinumero, kaupunki, status, pvm, kello, kesto, tekija_id, lemmikit, asiakas_nimi, asiakas_puhelin)
+SELECT v.osoite, v.postinumero, v.kaupunki, v.status, p.tanaan, v.kello::time, v.kesto, v.tekija_id, v.lemmikit::text[],
+       v.asiakas_nimi, v.asiakas_puhelin
 FROM (VALUES
     -- Elli Esimerkki
-    ('Demokatu 1 A 3',       '33100', 'Tampere',  'Valmis',    '07:00',  60, 1, '{}'),
-    ('Hämeenkatu 12 B 7',    '33100', 'Tampere',  'Odottaa',   '08:30',  90, 1, '{Koira}'),
-    ('Testitie 4',           '33200', 'Tampere',  'Odottaa',   '11:00', 120, 1, '{Kissa}'),
-    ('Mallikuja 9 C 21',     '33500', 'Tampere',  'Odottaa',   '14:30',  60, 1, '{}'),
+    ('Demokatu 1 A 3',       '33100', 'Tampere',  'Valmis',    '07:00',  60, 1, '{}',      'Aino Asiakas',      '+358 40 000 0001'),
+    ('Hämeenkatu 12 B 7',    '33100', 'Tampere',  'Odottaa',   '08:30',  90, 1, '{Koira}', 'Ville Varaaja',     '+358 40 000 0002'),
+    ('Testitie 4',           '33200', 'Tampere',  'Odottaa',   '11:00', 120, 1, '{Kissa}', 'Kaisa Kokeilu',     '+358 40 000 0003'),
+    ('Mallikuja 9 C 21',     '33500', 'Tampere',  'Odottaa',   '14:30',  60, 1, '{}',      'Timo Tilaaja',      '+358 40 000 0004'),
     -- Matti Malli
-    ('Harjoituspolku 2',     '33180', 'Tampere',  'Käynnissä', '08:00', 120, 2, '{}'),
-    ('Kokeilukatu 15 A 2',   '33210', 'Tampere',  'Odottaa',   '12:00',  90, 2, '{}'),
+    ('Harjoituspolku 2',     '33180', 'Tampere',  'Käynnissä', '08:00', 120, 2, '{}',      'Hanna Harjoitus',   '+358 40 000 0005'),
+    ('Kokeilukatu 15 A 2',   '33210', 'Tampere',  'Odottaa',   '12:00',  90, 2, '{}',      'Jari Järjestäjä',   '+358 40 000 0006'),
     -- Sanna Sijainen
-    ('Esimerkkiraitti 6',    '33100', 'Tampere',  'Käynnissä', '08:00', 150, 3, '{}'),
-    ('Kuvitelmankatu 3 B',   '33230', 'Tampere',  'Odottaa',   '13:00',  90, 3, '{Koira}'),
+    ('Esimerkkiraitti 6',    '33100', 'Tampere',  'Käynnissä', '08:00', 150, 3, '{}',      'Mirja Malliasiakas','+358 40 000 0007'),
+    ('Kuvitelmankatu 3 B',   '33230', 'Tampere',  'Odottaa',   '13:00',  90, 3, '{Koira}', 'Pertti Puhdas',     '+358 40 000 0008'),
     -- Pekka Testinen
-    ('Luonnoskuja 8',        '33400', 'Tampere',  'Odottaa',   '10:30',  60, 4, '{Koira}'),
-    ('Prototyypintie 11',    '33470', 'Ylöjärvi', 'Odottaa',   '16:00',  90, 4, '{}'),
+    ('Luonnoskuja 8',        '33400', 'Tampere',  'Odottaa',   '10:30',  60, 4, '{Koira}', 'Sari Siisti',       '+358 40 000 0009'),
+    ('Prototyypintie 11',    '33470', 'Ylöjärvi', 'Odottaa',   '16:00',  90, 4, '{}',      'Olavi Ovikello',    '+358 40 000 0010'),
     -- Olli Oivallinen
-    ('Simulaatiokatu 5 A 1', '33100', 'Tampere',  'Odottaa',   '09:30',  90, 5, '{}'),
-    ('Demotie 20',           '33720', 'Tampere',  'Odottaa',   '14:00', 120, 5, '{Kissa}'),
+    ('Simulaatiokatu 5 A 1', '33100', 'Tampere',  'Odottaa',   '09:30',  90, 5, '{}',      'Leena Lattia',      '+358 40 000 0011'),
+    ('Demotie 20',           '33720', 'Tampere',  'Odottaa',   '14:00', 120, 5, '{Kissa}', 'Kalevi Kotiasiakas','+358 40 000 0012'),
     -- Valmiiksi ilman tekijää
-    ('Pilottipolku 1',       '33580', 'Tampere',  'Odottaa',   '15:00',  60, NULL::int, '{Koira,Kissa}')
-) AS v(osoite, postinumero, kaupunki, status, kello, kesto, tekija_id, lemmikit)
+    ('Pilottipolku 1',       '33580', 'Tampere',  'Odottaa',   '15:00',  60, NULL::int, '{Koira,Kissa}', 'Raija Rappunen', '+358 40 000 0013'),
+    -- Ilman tekijää, eikä kukaan sovi -> uudelleenajoitus
+    ('Viimeistelykatu 7',    '33540', 'Tampere',  'Odottaa',   '16:30',  90, NULL::int, '{Koira}',       'Eero Esimerkki', '+358 40 000 0014')
+) AS v(osoite, postinumero, kaupunki, status, kello, kesto, tekija_id, lemmikit, asiakas_nimi, asiakas_puhelin)
 CROSS JOIN (SELECT (now() AT TIME ZONE 'Europe/Helsinki')::date AS tanaan) AS p;
 `;

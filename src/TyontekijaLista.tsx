@@ -14,6 +14,7 @@ interface Props {
   onTyhjenna: () => void;
   onAseta: (tekijaId: number) => void;
   onAvaa: (tekijaId: number) => void;
+  onUudelleenajoita: () => void;
   tallentaa: boolean;
 }
 
@@ -39,6 +40,7 @@ export default function TyontekijaLista({
   onTyhjenna,
   onAseta,
   onAvaa,
+  onUudelleenajoita,
   tallentaa,
 }: Props) {
   const kohteita = (id: number) => kohteet.filter((k) => k.tekija_id === id).length;
@@ -92,6 +94,18 @@ export default function TyontekijaLista({
               ? "Kukaan töissä oleva ei sovi."
               : `${sopivia} sopivaa tekijää. Klikkaa vihreää asettaaksesi tekijäksi.`}
           </div>
+          {sopivia === 0 && (
+            <div className="valinta__uudelleen">
+              {valittuKohde.uusi_aika_ehdotettu ? (
+                <span className="heikko">Asiakkaalle on jo ehdotettu uutta aikaa.</span>
+              ) : (
+                <span className="heikko">Ehdota asiakkaalle uutta aikaa tekstiviestillä.</span>
+              )}
+              <button type="button" className="nappi" onClick={onUudelleenajoita}>
+                Uudelleenajoita…
+              </button>
+            </div>
+          )}
           <button type="button" className="linkkinappi" onClick={onTyhjenna}>
             Poista valinta
           </button>
