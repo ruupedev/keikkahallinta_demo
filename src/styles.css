@@ -365,3 +365,37 @@ h1 { font-size: 1.6rem; margin: 0; }
   border-radius: 999px;
 }
 .tagi--uusi-aika { background: #e2edfb; color: #1b4f91; }
+
+/* Työntekijän päivän keikat listassa */
+.keikat {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+}
+.keikka {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 6px;
+  align-items: baseline;
+  padding-left: 10px;
+  position: relative;
+}
+.keikka::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b5b5ae;
+}
+.keikka--kaynnissa::before { background: #f5c518; }
+.keikka--valmis::before    { background: #2e9e52; }
+.keikka--valmis            { color: var(--heikko); }
+.keikka__aika { font-variant-numeric: tabular-nums; font-weight: 600; }
+.keikka__paikka { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

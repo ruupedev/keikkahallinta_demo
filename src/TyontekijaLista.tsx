@@ -27,6 +27,8 @@ const statusLuokka = {
   Sairas: "sairas",
 } as const;
 
+const keikkaLuokka = { Odottaa: "odottaa", Käynnissä: "kaynnissa", Valmis: "valmis" } as const;
+
 const ryhmaOtsikko = {
   sopii: "Voisi tehdä",
   vapaa: "Vapaalla, voisi kysyä",
@@ -43,7 +45,10 @@ export default function TyontekijaLista({
   onUudelleenajoita,
   tallentaa,
 }: Props) {
-  const kohteita = (id: number) => kohteet.filter((k) => k.tekija_id === id).length;
+  // Työntekijän päivän keikat aikajärjestyksessä.
+  const omatKeikat = (id: number) =>
+    kohteet.filter((k) => k.tekija_id === id).sort((a, b) => a.kello.localeCompare(b.kello));
+  const kohteita = (id: number) => omatKeikat(id).length;
 
   const arviot: SijaisArvio[] | null = valittuKohde
     ? arvioiSijaiset(valittuKohde, tyontekijat, kohteet)
@@ -145,11 +150,23 @@ export default function TyontekijaLista({
                     </span>
                   )}
                   {t.status === "Sairas" && sairasTanaan(t) && <span>{sairasTanaan(t)}</span>}
-                  <span>{kohteita(t.id) === 1 ? "1 kohde" : `${kohteita(t.id)} kohdetta`} tänään</span>
+                  <span>{kohteita(t.id) === 1 ? "1 keikka" : `${kohteita(t.id)} keikkaa`} tänään</span>
                   {!a && t.allergiat.length > 0 && (
                     <span className="allergia">Allergia: {t.allergiat.join(", ")}</span>
                   )}
                 </div>
+                {omatKeikat(t.id).length > 0 && (
+                  <ul className="keikat" aria-label={`${t.nimi}: keikat tänään`}>
+                    {omatKeikat(t.id).map((k) => (
+                      <li key={k.id} className={`keikka keikka--${keikkaLuokka[k.status]}`}>
+                        <span className="keikka__aika">
+                          {k.kello}–{loppuaika(k.kello, k.kesto)}
+                        </span>
+                        <span className="keikka__paikka">{k.osoite}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {a && a.syyt.length > 0 && (
                   <ul className="syyt">
                     {a.syyt.map((s) => (
