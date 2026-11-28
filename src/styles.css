@@ -53,6 +53,63 @@ main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
   color: var(--heikko);
 }
 .allergia { color: var(--varoitus); }
+
+/* Sijaisarvio: valittu kohde ja työntekijöiden maalaus */
+.valinta {
+  background: var(--varoitus-tausta);
+  border: 1px solid var(--varoitus);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.valinta__tulos { font-weight: 600; }
+.linkkinappi {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  color: #1b4f91;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tyontekijat .tyontekija__ryhma {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--heikko);
+  padding: 12px 0 6px;
+}
+.tyontekijat .tyontekija__ryhma:first-child { padding-top: 0; }
+
+/* Arvioinnin aikana rivit ovat "laattoja" erotinviivojen sijaan */
+.tyontekija--sopii,
+.tyontekija--vapaa,
+.tyontekija--ei {
+  border-top: none;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border-left: 4px solid transparent;
+}
+.tyontekija--sopii { background: #e7f5ea; border-left-color: #2e8b47; }
+.tyontekija--vapaa { background: #fbf4dc; border-left-color: #c9a227; }
+.tyontekija--ei    { background: #f6f6f3; opacity: 0.7; }
+.syyt {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 0.8rem;
+  color: #a3201c;
+}
+.syyt li::before { content: "✕ "; }
 .status--toissa { background: #e3f3e6; color: #1f6b33; }
 .status--vapaa  { background: #eceae4; color: #4a4a45; }
 .status--sairas { background: #fde4e4; color: #a3201c; }
@@ -129,6 +186,11 @@ h1 { font-size: 1.6rem; margin: 0 0 20px; }
 
 /* Ilman tekijää: korostetaan alaosa */
 .kortti--ilman { border-color: var(--varoitus); }
+.kortti--valittava { cursor: pointer; transition: box-shadow 0.15s; }
+.kortti--valittava:hover { box-shadow: 0 2px 10px rgba(180, 84, 10, 0.18); }
+.kortti--valittava:focus-visible { outline: 3px solid #1b4f91; outline-offset: 2px; }
+.kortti--valittu { box-shadow: 0 0 0 3px var(--varoitus); }
+.kortti__vihje { font-size: 0.8rem; color: var(--heikko); }
 .kortti--ilman .kortti__tekija {
   background: var(--varoitus-tausta);
   border-top-color: var(--varoitus);

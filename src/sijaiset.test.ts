@@ -1,0 +1,115 @@
+// Testit sijaislogiikalle. Data vastaa netlify/lib/demodata.ts:n esimerkkidataa.
+
+import { describe, expect, it } from "vitest";
+import { arvioiSijaiset, paallekkain } from "./sijaiset";
+import type { Elain, Kohde, KohdeStatus, Tyontekija } from "./types";
+
+const PVM = "2026-11-28";
+
+const tyontekijat: Tyontekija[] = [
+  { id: 1, nimi: "Elli Esimerkki", status: "Töissä", allergiat: [] },
+  { id: 2, nimi: "Matti Malli", status: "Töissä", allergiat: ["Koira"] },
+  { id: 3, nimi: "Sanna Sijainen", status: "Töissä", allergiat: [] },
+  { id: 4, nimi: "Pekka Testinen", status: "Töissä", allergiat: ["Kissa"] },
+  { id: 5, nimi: "Olli Oivallinen", status: "Töissä", allergiat: [] },
+  { id: 6, nimi: "Liisa Lomalainen", status: "Vapaa", allergiat: [] },
+  { id: 7, nimi: "Kalle Kuumeinen", status: "Sairas", allergiat: ["Koira", "Kissa"] },
+];
+
+let seuraavaId = 1;
+function kohde(
+  osoite: string,
+  status: KohdeStatus,
+  kello: string,
+  kesto: number,
+  tekija_id: number | null,
+  lemmikit: Elain[],
+): Kohde {
+  return { id: seuraavaId++, osoite, postinumero: "33100", kaupunki: "Tampere", status, pvm: PVM, kello, kesto, tekija_id, lemmikit };
+}
+
+const kohteet: Kohde[] = [
+  kohde("Demokatu 1 A 3", "Valmis", "07:00", 60, 1, []),
+  kohde("Hämeenkatu 12 B 7", "Odottaa", "08:30", 90, 1, ["Koira"]),
+  kohde("Testitie 4", "Odottaa", "11:00", 120, 1, ["Kissa"]),
+  kohde("Mallikuja 9 C 21", "Odottaa", "14:30", 60, 1, []),
+  kohde("Harjoituspolku 2", "Käynnissä", "08:00", 120, 2, []),
+  kohde("Kokeilukatu 15 A 2", "Odottaa", "12:00", 90, 2, []),
+  kohde("Esimerkkiraitti 6", "Käynnissä", "08:00", 150, 3, []),
+  kohde("Kuvitelmankatu 3 B", "Odottaa", "13:00", 90, 3, ["Koira"]),
+  kohde("Luonnoskuja 8", "Odottaa", "10:30", 60, 4, ["Koira"]),
+  kohde("Prototyypintie 11", "Odottaa", "16:00", 90, 4, []),
+  kohde("Simulaatiokatu 5 A 1", "Odottaa", "09:30", 90, 5, []),
+  kohde("Demotie 20", "Odottaa", "14:00", 120, 5, ["Kissa"]),
+  kohde("Pilottipolku 1", "Odottaa", "15:00", 60, null, ["Koira", "Kissa"]),
+];
+
+const hae = (osoite: string) => kohteet.find((k) => k.osoite === osoite)!;
+
+// Elli sairastuu: hänen Odottaa-kohteensa jäävät ilman tekijää.
+function elliSairas() {
+  const t = tyontekijat.map((x) => (x.id === 1 ? { ...x, status: "Sairas" as const } : x));
+  const k = kohteet.map((x) => (x.tekija_id === 1 && x.status === "Odottaa" ? { ...x, tekija_id: null } : x));
+  return { t, k, hae: (osoite: string) => k.find((x) => x.osoite === osoite)! };
+}
+
+function ryhmat(arviot: ReturnType<typeof arvioiSijaiset>) {
+  const nimet = (r: string) => arviot.filter((a) => a.ryhma === r).map((a) => a.tyontekija.nimi.split(" ")[0]);
+  return { sopii: nimet("sopii"), vapaa: nimet("vapaa"), ei: nimet("ei") };
+}
+
+describe("paallekkain", () => {
+  it("limittäiset vuorot ovat päällekkäin", () => {
+    expect(paallekkain(hae("Hämeenkatu 12 B 7"), hae("Esimerkkiraitti 6"))).toBe(true);
+  });
+  it("peräkkäiset vuorot (loppu = alku) eivät ole päällekkäin", () => {
+    expect(paallekkain(hae("Testitie 4"), hae("Simulaatiokatu 5 A 1"))).toBe(false);
+    expect(paallekkain(hae("Testitie 4"), hae("Kuvitelmankatu 3 B"))).toBe(false);
+  });
+  it("eri päivien vuorot eivät ole päällekkäin", () => {
+    expect(paallekkain(hae("Testitie 4"), { ...hae("Kokeilukatu 15 A 2"), pvm: "2026-11-29" })).toBe(false);
+  });
+});
+
+describe("arvioiSijaiset: valmiiksi ilman tekijää", () => {
+  it("Pilottipolku 15:00-16:00, koira ja kissa: vain Sanna sopii", () => {
+    const r = ryhmat(arvioiSijaiset(hae("Pilottipolku 1"), tyontekijat, kohteet));
+    expect(r.sopii).toEqual(["Sanna"]);
+    expect(r.vapaa).toEqual(["Liisa"]);
+    expect(r.ei.sort()).toEqual(["Elli", "Kalle", "Matti", "Olli", "Pekka"]);
+  });
+});
+
+describe("arvioiSijaiset: Elli sairastuu", () => {
+  const { t, k, hae: haeE } = elliSairas();
+
+  it("Hämeenkatu 08:30-10:00, koira: vain Pekka", () => {
+    const r = ryhmat(arvioiSijaiset(haeE("Hämeenkatu 12 B 7"), t, k));
+    expect(r.sopii).toEqual(["Pekka"]);
+    expect(r.vapaa).toEqual(["Liisa"]);
+  });
+
+  it("Testitie 11:00-13:00, kissa: Olli ja Sanna (reunatapaukset)", () => {
+    const r = ryhmat(arvioiSijaiset(haeE("Testitie 4"), t, k));
+    expect(r.sopii).toEqual(["Olli", "Sanna"]);
+  });
+
+  it("Mallikuja 14:30-15:30: Matti, Pekka ja Sanna", () => {
+    const r = ryhmat(arvioiSijaiset(haeE("Mallikuja 9 C 21"), t, k));
+    expect(r.sopii).toEqual(["Matti", "Pekka", "Sanna"]);
+  });
+
+  it("sairas ei ole koskaan ehdolla, ja syy kerrotaan", () => {
+    const arviot = arvioiSijaiset(haeE("Mallikuja 9 C 21"), t, k);
+    const elli = arviot.find((a) => a.tyontekija.id === 1)!;
+    expect(elli.ryhma).toBe("ei");
+    expect(elli.syyt).toContain("Sairas");
+  });
+
+  it("syyt kertovat allergian ja päällekkäisen vuoron", () => {
+    const arviot = arvioiSijaiset(haeE("Hämeenkatu 12 B 7"), t, k);
+    const matti = arviot.find((a) => a.tyontekija.id === 2)!;
+    expect(matti.syyt).toContain("Allergia: Koira");
+    expect(matti.syyt).toContain("Päällekkäin: 08:00–10:00 Harjoituspolku 2");
+  });
+});

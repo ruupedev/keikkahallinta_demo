@@ -6,6 +6,8 @@ import type { Kohde, Tyontekija } from "./types";
 interface Props {
   kohde: Kohde;
   tekija: Tyontekija | undefined;
+  valittu?: boolean;
+  onValitse?: () => void; // annetaan vain kohteille, joilla ei ole tekijää
 }
 
 const statusLuokka = {
@@ -14,11 +16,28 @@ const statusLuokka = {
   Valmis: "valmis",
 } as const;
 
-export default function KohdeKortti({ kohde, tekija }: Props) {
+export default function KohdeKortti({ kohde, tekija, valittu = false, onValitse }: Props) {
   const ilmanTekijaa = kohde.tekija_id === null;
+  const luokat = ["kortti", ilmanTekijaa && "kortti--ilman", onValitse && "kortti--valittava", valittu && "kortti--valittu"]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <article className={`kortti ${ilmanTekijaa ? "kortti--ilman" : ""}`}>
+    <article
+      className={luokat}
+      {...(onValitse && {
+        role: "button",
+        tabIndex: 0,
+        "aria-pressed": valittu,
+        onClick: onValitse,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onValitse();
+          }
+        },
+      })}
+    >
       <div className="kortti__kohde">
         <div className="kortti__rivi">
           <span className="kortti__aika">
@@ -49,7 +68,12 @@ export default function KohdeKortti({ kohde, tekija }: Props) {
       <div className="kortti__tekija">
         <span className="kortti__otsake">Tekijä</span>
         {ilmanTekijaa ? (
-          <strong className="tekija--puuttuu">Ilman tekijää</strong>
+          <>
+            <strong className="tekija--puuttuu">Ilman tekijää</strong>
+            <span className="kortti__vihje">
+              {valittu ? "Sopivat tekijät näkyvät listassa" : "Klikkaa nähdäksesi sopivat tekijät"}
+            </span>
+          </>
         ) : (
           <strong>{tekija?.nimi ?? "Tuntematon"}</strong>
         )}

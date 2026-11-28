@@ -1,5 +1,5 @@
 // Hakee päivän kohteet ja työntekijät ja näyttää kohteet kortteina.
-// Varsinainen työnkulku (tekijän vaihto, status, sairastuminen) rakennetaan tämän päälle.
+// Kohteen ilman tekijää voi valita: työntekijälista näyttää silloin, kuka sen voisi tehdä.
 
 import { useEffect, useState } from "react";
 import { haeKohteet, haeTyontekijat } from "./api";
@@ -15,6 +15,10 @@ export default function App() {
   const [tyontekijat, setTyontekijat] = useState<Tyontekija[]>([]);
   const [lataa, setLataa] = useState(true);
   const [virhe, setVirhe] = useState<string | null>(null);
+  const [valittuId, setValittuId] = useState<number | null>(null);
+
+  const valittuKohde = kohteet.find((k) => k.id === valittuId) ?? null;
+  const vaihdaValinta = (id: number) => setValittuId((nyt) => (nyt === id ? null : id));
 
   useEffect(() => {
     Promise.all([haeKohteet(), haeTyontekijat()])
@@ -49,7 +53,13 @@ export default function App() {
                   ) : (
                     <div className="kortit">
                       {ryhma.map((k) => (
-                        <KohdeKortti key={k.id} kohde={k} tekija={tekija(k.tekija_id)} />
+                        <KohdeKortti
+                          key={k.id}
+                          kohde={k}
+                          tekija={tekija(k.tekija_id)}
+                          valittu={k.id === valittuId}
+                          onValitse={k.tekija_id === null ? () => vaihdaValinta(k.id) : undefined}
+                        />
                       ))}
                     </div>
                   )}
@@ -57,7 +67,12 @@ export default function App() {
               );
             })}
           </div>
-          <TyontekijaLista tyontekijat={tyontekijat} kohteet={kohteet} />
+          <TyontekijaLista
+            tyontekijat={tyontekijat}
+            kohteet={kohteet}
+            valittuKohde={valittuKohde}
+            onTyhjenna={() => setValittuId(null)}
+          />
         </div>
       )}
     </main>
