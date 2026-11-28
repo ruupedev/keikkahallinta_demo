@@ -1,0 +1,21 @@
+# Netlify lukee tämän jokaisessa julkaisussa.
+
+[build]
+  command   = "npm run build"     # kääntää frontendin
+  publish   = "dist"              # tämä kansio julkaistaan sivustona
+  functions = "netlify/functions" # backend-funktiot (Express)
+
+[functions]
+  node_bundler = "esbuild"
+
+# /api/* -> Express-funktio "api"
+[[redirects]]
+  from   = "/api/*"
+  to     = "/.netlify/functions/api/:splat"
+  status = 200
+
+# Paikallinen kehitys: `npm run dev` (netlify dev) käynnistää Viten ja funktiot yhdessä.
+[dev]
+  command    = "npm run dev:frontend"
+  targetPort = 5173
+  port       = 8888
