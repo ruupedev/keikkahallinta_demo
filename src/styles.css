@@ -435,3 +435,44 @@ h1 { font-size: 1.6rem; margin: 0; }
 .kpaneeli__uudelleen { border-top: 1px solid var(--reuna); padding-top: 14px; }
 .kpaneeli__uudelleen > p { margin: 0 0 8px; }
 .uudelleen .demo-huomio { margin-top: 0; }
+
+/* Otsikon napit */
+.otsikko__napit { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Lisää kohde -ikkuna */
+.lisaa { width: min(640px, calc(100vw - 32px)); }
+.lomake { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
+.lomake__rivi { display: flex; flex-wrap: wrap; gap: 10px; }
+.lomake__rivi > .lomake__kentta { flex: 1 1 180px; }
+.lomake__kentta { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; margin: 6px 0; }
+.lomake__kentta input,
+.lomake__kentta select {
+  font: inherit;
+  font-weight: 400;
+  font-size: 0.95rem;
+  padding: 7px 9px;
+  border: 1px solid var(--reuna);
+  border-radius: 6px;
+  background: var(--pinta);
+}
+.lomake__kentta--virhe input { border-color: #c0392b; }
+.valitsin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 6px 0; font-size: 0.92rem; }
+.valitsin label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+.ajat { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 4px; }
+.ajat--paivittyy { opacity: 0.5; }
+.aika {
+  font: inherit;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--reuna);
+  background: var(--pinta);
+  cursor: pointer;
+}
+.aika span { color: var(--heikko); font-size: 0.8rem; }
+.aika:hover { border-color: #2e8b47; }
+.aika--valittu { background: #2e8b47; border-color: #2e8b47; color: #fff; }
+.aika--valittu span { color: #e3f3e6; }
+.lisaa__napit { display: flex; align-items: center; gap: 12px; margin-top: 14px; }

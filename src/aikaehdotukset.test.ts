@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { peitaPuhelin, lyhytPvm, uudelleenajoitusViesti, viestienMaara } from "./tekstiviesti";
-import { ehdotaAjat, type PaivanTilanne } from "./aikaehdotukset";
+import { ehdotaAjat, vapaatAjat, type PaivanTilanne } from "./aikaehdotukset";
 import type { Kohde, Tyontekija } from "./types";
 
 const tyontekija = (id: number, nimi: string, tyoaika: [string, string] | null, allergiat: Tyontekija["allergiat"] = []): Tyontekija => ({
@@ -74,6 +74,34 @@ describe("ehdotaAjat", () => {
     expect(ehdotaAjat(vapaa, paivat, { pvm: "2026-11-28", minuutit: 17 * 60 })).toEqual([]);
     // Klo 12 jälkeen: lähin alkuperäistä (16:30) on 16:00, koska 16:30 on alkuperäinen aika.
     expect(ehdotaAjat(vapaa, paivat, { pvm: "2026-11-28", minuutit: 12 * 60 })[0].kello).toBe("16:00");
+  });
+});
+
+describe("vapaatAjat (uusi kohde)", () => {
+  // Luonnos: 60 min, kissa. id 0 = ei vielä tallennettu.
+  const luonnos = kohde(0, "2026-11-29", "00:00", 60, null, ["Kissa"]);
+  const paiva: PaivanTilanne = {
+    pvm: "2026-11-29",
+    tyontekijat: [
+      tyontekija(3, "Sanna", ["08:00", "12:00"]),
+      tyontekija(4, "Pekka", ["08:00", "12:00"], ["Kissa"]), // allerginen -> ei koskaan
+      tyontekija(6, "Liisa", null), // vapaalla -> ei koskaan
+    ],
+    kohteet: [kohde(1, "2026-11-29", "09:00", 60, 3)], // Sanna varattu 09-10
+  };
+
+  it("listaa ajat, joille joku sopii, ja kertoo ketkä", () => {
+    const ajat = vapaatAjat(luonnos, paiva);
+    expect(ajat.map((a) => a.kello)).toEqual(["08:00", "10:00", "10:30", "11:00"]);
+    expect(ajat.every((a) => a.sopivat.map((t) => t.nimi).join() === "Sanna")).toBe(true);
+  });
+
+  it("jättää pois jo menneet ajat", () => {
+    expect(vapaatAjat(luonnos, paiva, 10 * 60 + 15).map((a) => a.kello)).toEqual(["10:30", "11:00"]);
+  });
+
+  it("palauttaa tyhjän, jos kukaan ei sovi", () => {
+    expect(vapaatAjat({ ...luonnos, kesto: 300 }, paiva)).toEqual([]);
   });
 });
 

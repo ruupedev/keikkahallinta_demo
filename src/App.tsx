@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiVirhe, asetaTekija, haeKohteet, haeTyontekijat, nollaaDemo } from "./api";
 import KohdeKortti from "./KohdeKortti";
 import KohdePaneeli from "./KohdePaneeli";
+import LisaaKohde from "./LisaaKohde";
 import TyontekijaKortti from "./TyontekijaKortti";
 import TyontekijaLista from "./TyontekijaLista";
 import type { Kohde, KohdeStatus, Tyontekija } from "./types";
@@ -31,6 +32,7 @@ export default function App() {
   const [asetusVirhe, setAsetusVirhe] = useState<{ viesti: string; syyt: string[] } | null>(null);
   const [ilmoitus, setIlmoitus] = useState<string | null>(null);
   const [nollaaKaynnissa, setNollaaKaynnissa] = useState(false);
+  const [lisaaAuki, setLisaaAuki] = useState(false);
 
   const [avoinKohdeId, setAvoinKohdeId] = useState<number | null>(null);
   const avoinKohde = kohteet.find((k) => k.id === avoinKohdeId) ?? null;
@@ -114,9 +116,14 @@ export default function App() {
           <h1>Päivän kohteet</h1>
           <p className="otsikko__pvm">{paivaTanaan()}</p>
         </div>
-        <button type="button" className="nappi nappi--toissijainen" onClick={nollaa} disabled={nollaaKaynnissa}>
-          {nollaaKaynnissa ? "Nollataan…" : "Nollaa demo"}
-        </button>
+        <div className="otsikko__napit">
+          <button type="button" className="nappi" onClick={() => setLisaaAuki(true)} disabled={lataa || !!virhe}>
+            + Lisää kohde
+          </button>
+          <button type="button" className="nappi nappi--toissijainen" onClick={nollaa} disabled={nollaaKaynnissa}>
+            {nollaaKaynnissa ? "Nollataan…" : "Nollaa demo"}
+          </button>
+        </div>
       </header>
       {ilmoitus && (
         <p className="ilmoitus" role="status">
@@ -160,6 +167,16 @@ export default function App() {
           </div>
           <TyontekijaLista tyontekijat={tyontekijat} kohteet={kohteet} onAvaa={setAvoinTyontekijaId} />
         </div>
+      )}
+      {lisaaAuki && (
+        <LisaaKohde
+          tyontekijat={tyontekijat}
+          onSulje={() => setLisaaAuki(false)}
+          onLisatty={async (_kohde, viesti) => {
+            await lataaData().catch(() => {});
+            setIlmoitus(viesti);
+          }}
+        />
       )}
       {avoinKohde && (
         <KohdePaneeli

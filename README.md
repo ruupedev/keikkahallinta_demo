@@ -10,6 +10,8 @@ Työnjohtaja
 
 Päivän kohteet, tekijän vaihto ja status: **Odottaa → Käynnissä → Valmis**
 
+**Lisää kohde:** valitaan osoite aiemmista tai lisätään uusi, sitten päivä ja kesto. Sovellus näyttää vapaat ajat, joille löytyy sopiva tekijä, ja tekijä valitaan saman tien.
+
 ## Poikkeus: työntekijä sairastuu
 
 - Työntekijäkortista merkitään sairaaksi ja valitaan ajanjakso kalenterista.

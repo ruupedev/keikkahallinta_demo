@@ -9,7 +9,7 @@ import { getDatabase, type DatabaseConnection } from "@netlify/database";
 import { DEMODATA_SQL } from "../lib/demodata";
 import { arvioiTyontekija } from "../../src/sijaiset";
 import { uudelleenajoitusViesti } from "../../src/tekstiviesti";
-import { ehdotaAjat, type PaivanTilanne } from "../../src/aikaehdotukset";
+import { ehdotaAjat, vapaatAjat, type PaivanTilanne } from "../../src/aikaehdotukset";
 import type { AikaEhdotus, Kohde, Tyoaika, Tyontekija } from "../../src/types";
 
 const TANAAN = "(now() AT TIME ZONE 'Europe/Helsinki')::date";
@@ -307,14 +307,28 @@ async function haeVapaaKohde(q: Kysely, id: number): Promise<Kohde> {
   return kohde;
 }
 
-// Kolme uutta aikaa seuraavilta päiviltä. Tälle päivälle vain aikoja, jotka alkavat
-// aikaisintaan tunnin päästä (Suomen aikaa).
-async function laskeEhdotukset(q: Kysely, kohde: Kohde): Promise<AikaEhdotus[]> {
-  const nyt = (
+// Nykyhetki Suomen ajassa: päivä ja minuutit keskiyöstä.
+async function nykyhetki(q: Kysely): Promise<{ pvm: string; minuutit: number }> {
+  const r = (
     await q.query(`SELECT to_char(${TANAAN}, 'YYYY-MM-DD') AS pvm,
                           EXTRACT(HOUR FROM now() AT TIME ZONE 'Europe/Helsinki') * 60
                         + EXTRACT(MINUTE FROM now() AT TIME ZONE 'Europe/Helsinki') AS minuutit`)
   ).rows[0];
+  return { pvm: r.pvm, minuutit: Number(r.minuutit) };
+}
+
+async function paivanTilanne(q: Kysely, pvm: string): Promise<PaivanTilanne> {
+  return {
+    pvm,
+    tyontekijat: (await q.query(tyontekijaSql(), [pvm])).rows,
+    kohteet: (await q.query(`SELECT ${KOHDE_KENTAT} FROM kohteet WHERE pvm = $1::date`, [pvm])).rows,
+  };
+}
+
+// Kolme uutta aikaa seuraavilta päiviltä. Tälle päivälle vain aikoja, jotka alkavat
+// aikaisintaan tunnin päästä (Suomen aikaa).
+async function laskeEhdotukset(q: Kysely, kohde: Kohde): Promise<AikaEhdotus[]> {
+  const nyt = await nykyhetki(q);
 
   const pvmt: string[] = (
     await q.query(
@@ -394,6 +408,125 @@ api.post("/kohteet/:id/uudelleenajoitus", async (req, res) => {
     ).rows[0];
     const paivitetty: Kohde = (await q.query(`SELECT ${KOHDE_KENTAT} FROM kohteet WHERE id = $1`, [id])).rows[0];
     return { viesti, kohde: paivitetty };
+  });
+});
+
+// --- Uusi kohde ---
+
+const ELAIMET = ["Koira", "Kissa"];
+
+// Aiemmat osoitteet (kaikista kohteista) uuden kohteen pohjaksi: asiakas ja lemmikit täyttyvät.
+api.get("/osoitteet", async (_req, res) => {
+  const { rows } = await pool().query(`
+    SELECT DISTINCT ON (osoite, postinumero, kaupunki)
+           osoite, postinumero, kaupunki, asiakas_nimi, asiakas_puhelin, lemmikit
+    FROM kohteet
+    ORDER BY osoite, postinumero, kaupunki, pvm DESC, id DESC`);
+  res.json(rows);
+});
+
+// Luonnos uudesta kohteesta vapaiden aikojen laskentaa varten (id 0 = ei tallennettu).
+function luonnos(pvm: string, kesto: number, lemmikit: string[]): Kohde {
+  return {
+    id: 0,
+    osoite: "",
+    postinumero: "",
+    kaupunki: "",
+    status: "Odottaa",
+    pvm,
+    kello: "00:00",
+    kesto,
+    tekija_id: null,
+    lemmikit: lemmikit as Kohde["lemmikit"],
+    asiakas_nimi: null,
+    asiakas_puhelin: null,
+    uusi_aika_ehdotettu: null,
+  };
+}
+
+const onKesto = (k: unknown) => Number.isInteger(k) && (k as number) >= 30 && (k as number) <= 480;
+const onLemmikit = (l: unknown): l is string[] =>
+  Array.isArray(l) && l.every((x) => ELAIMET.includes(x)) && new Set(l).size === l.length;
+
+// Päivän vapaat ajat uudelle kohteelle. ?pvm=YYYY-MM-DD&kesto=90&lemmikit=Koira,Kissa
+// Tälle päivälle vain ajat, jotka eivät ole vielä alkaneet.
+api.get("/vapaat-ajat", async (req, res) => {
+  const pvm = req.query.pvm;
+  const kesto = Number(req.query.kesto);
+  const lemmikit = typeof req.query.lemmikit === "string" && req.query.lemmikit ? req.query.lemmikit.split(",") : [];
+  if (!onPvm(pvm) || !onKesto(kesto) || !onLemmikit(lemmikit)) {
+    res.status(400).json({ virhe: "Virheellinen päivä, kesto tai lemmikit" });
+    return;
+  }
+  const hetki = await nykyhetki(pool());
+  if (pvm < hetki.pvm) {
+    res.status(400).json({ virhe: "Päivä on jo mennyt" });
+    return;
+  }
+  const paiva = await paivanTilanne(pool(), pvm);
+  const ajat = vapaatAjat(luonnos(pvm, kesto, lemmikit), paiva, pvm === hetki.pvm ? hetki.minuutit : 0);
+  res.json(ajat.map((a) => ({ kello: a.kello, sopivat: a.sopivat.map((t) => t.id) })));
+});
+
+// Lisää kohteen ja asettaa sille tekijän. Säännöt tarkistetaan palvelimella uudelleen.
+// Body: { osoite, postinumero, kaupunki, asiakas_nimi, asiakas_puhelin, lemmikit, pvm, kello, kesto, tekija_id }
+api.post("/kohteet", async (req, res) => {
+  const b = req.body ?? {};
+  const teksti = (s: unknown, max: number) => typeof s === "string" && s.trim().length > 0 && s.trim().length <= max;
+  const virheet: string[] = [];
+  if (!teksti(b.osoite, 100)) virheet.push("osoite");
+  if (typeof b.postinumero !== "string" || !/^\d{5}$/.test(b.postinumero.trim())) virheet.push("postinumero (5 numeroa)");
+  if (!teksti(b.kaupunki, 60)) virheet.push("kaupunki");
+  if (!teksti(b.asiakas_nimi, 100)) virheet.push("asiakkaan nimi");
+  if (typeof b.asiakas_puhelin !== "string" || !/^\+?[\d\s-]{6,20}$/.test(b.asiakas_puhelin.trim()))
+    virheet.push("asiakkaan puhelin");
+  if (!onLemmikit(b.lemmikit)) virheet.push("lemmikit");
+  if (!onPvm(b.pvm)) virheet.push("päivä");
+  if (!onKello(b.kello)) virheet.push("kellonaika");
+  if (!onKesto(b.kesto)) virheet.push("kesto (30-480 min)");
+  if (!onId(b.tekija_id)) virheet.push("tekijä");
+  if (virheet.length > 0) {
+    res.status(400).json({ virhe: `Tarkista: ${virheet.join(", ")}` });
+    return;
+  }
+
+  await transaktio(res, async (q) => {
+    const hetki = await nykyhetki(q);
+    const [h, m] = (b.kello as string).split(":").map(Number);
+    if (b.pvm < hetki.pvm || (b.pvm === hetki.pvm && h * 60 + m < hetki.minuutit)) {
+      return keskeyta(400, { virhe: "Aika on jo mennyt" });
+    }
+
+    const tekijaId = Number(b.tekija_id);
+    await lukitseTyontekija(q, tekijaId);
+    const paiva = await paivanTilanne(q, b.pvm);
+    const tyontekija = paiva.tyontekijat.find((t) => t.id === tekijaId)!;
+    const uusi = { ...luonnos(b.pvm, b.kesto, b.lemmikit), kello: b.kello };
+    const arvio = arvioiTyontekija(uusi, tyontekija, paiva.kohteet);
+    if (arvio.ryhma !== "sopii") {
+      return keskeyta(409, { virhe: `${tyontekija.nimi} ei voi tehdä kohdetta`, syyt: arvio.syyt });
+    }
+
+    return (
+      await q.query(
+        `INSERT INTO kohteet (osoite, postinumero, kaupunki, status, pvm, kello, kesto, tekija_id, lemmikit,
+                              asiakas_nimi, asiakas_puhelin)
+         VALUES ($1, $2, $3, 'Odottaa', $4, $5, $6, $7, $8, $9, $10)
+         RETURNING ${KOHDE_KENTAT}`,
+        [
+          b.osoite.trim(),
+          b.postinumero.trim(),
+          b.kaupunki.trim(),
+          b.pvm,
+          b.kello,
+          b.kesto,
+          tekijaId,
+          b.lemmikit,
+          b.asiakas_nimi.trim(),
+          b.asiakas_puhelin.trim(),
+        ],
+      )
+    ).rows[0] as Kohde;
   });
 });
 

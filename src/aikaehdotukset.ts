@@ -19,6 +19,27 @@ const ASKEL = 30;           // minuuttia
 const AIKAISIN = 6 * 60;    // 06:00
 const MYOHAISIN = 22 * 60;  // viimeisen kohteen pitää päättyä viimeistään 22:00
 
+export interface VapaaAika {
+  kello: string; // HH:MM
+  sopivat: Tyontekija[];
+}
+
+// Uuden kohteen vapaat ajat yhdelle päivälle: jokainen 30 min aloitusaika, jolle löytyy
+// vähintään yksi sopiva tekijä. `alkaenMinuutit` rajaa pois jo menneet ajat (tänään).
+export function vapaatAjat(luonnos: Kohde, paiva: PaivanTilanne, alkaenMinuutit = 0): VapaaAika[] {
+  const muut = paiva.kohteet.filter((k) => k.id !== luonnos.id);
+  const ajat: VapaaAika[] = [];
+  for (let m = AIKAISIN; m + luonnos.kesto <= MYOHAISIN; m += ASKEL) {
+    if (m < alkaenMinuutit) continue;
+    const ehdokas: Kohde = { ...luonnos, pvm: paiva.pvm, kello: kelloksi(m), tekija_id: null };
+    const sopivat = arvioiSijaiset(ehdokas, paiva.tyontekijat, muut)
+      .filter((a) => a.ryhma === "sopii")
+      .map((a) => a.tyontekija);
+    if (sopivat.length > 0) ajat.push({ kello: ehdokas.kello, sopivat });
+  }
+  return ajat;
+}
+
 export function ehdotaAjat(
   kohde: Kohde,
   paivat: PaivanTilanne[],
