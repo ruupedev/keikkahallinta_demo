@@ -10,6 +10,14 @@ import TyontekijaLista from "./TyontekijaLista";
 import Uudelleenajoitus from "./Uudelleenajoitus";
 import type { Kohde, KohdeStatus, Tyontekija } from "./types";
 
+// "Sunnuntai 29.11.2026" Suomen ajassa (sama päivä kuin backendin kohteilla).
+function paivaTanaan(): string {
+  const nyt = new Date();
+  const viikonpaiva = new Intl.DateTimeFormat("fi-FI", { weekday: "long", timeZone: "Europe/Helsinki" }).format(nyt);
+  const pvm = new Intl.DateTimeFormat("fi-FI", { timeZone: "Europe/Helsinki" }).format(nyt);
+  return `${viikonpaiva.charAt(0).toUpperCase()}${viikonpaiva.slice(1)} ${pvm}`;
+}
+
 // Ryhmien järjestys näkymässä ylhäältä alas.
 const STATUKSET: KohdeStatus[] = ["Odottaa", "Käynnissä", "Valmis"];
 
@@ -81,7 +89,10 @@ export default function App() {
 
   return (
     <main>
-      <h1>Päivän kohteet</h1>
+      <header className="otsikko">
+        <h1>Päivän kohteet</h1>
+        <p className="otsikko__pvm">{paivaTanaan()}</p>
+      </header>
       {ilmoitus && (
         <p className="ilmoitus" role="status">
           {ilmoitus}
