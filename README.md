@@ -1,44 +1,66 @@
-Käyttäjä:
-    Työnjohtaja
+# Kotova Demo
 
-Työnkulku:
-    Päivän kohteet, tekijän vaihto, status Odottaa → Käynnissä → Valmis
+Selaimessa toimiva minidemo siivousyrityksen työnjohtajalle. Demon tiedot ovat keksittyjä.
 
-Poikkeus:
-    Työntekijä sairastuu
-        - Odottaa-kohteet jäävät ilman tekijää
-        - Sijaisehdotus: Töissä, ei päällekkäistä vuoroa, ei allergiaa kohteen lemmikeille
-        - Vapaa-tilaiset omana ryhmänään
+## Käyttäjä
 
-Frontend:
-    React
-    TS
+Työnjohtaja
 
-Backend:
-    Express (Netlify Function, serverless-http)
-    Postgres (Netlify Database)
+## Työnkulku
 
-Julkaisu:
-    Netlify
+Päivän kohteet, tekijän vaihto ja status: **Odottaa → Käynnissä → Valmis**
 
-Db:
-    Työntekijä:
-        - Nimi
-            (Elli Esimerkki)
-        - Status
-            (Töissä)(Vapaa)(Sairas)
-        - Allergiat
-            (Koira)(Kissa), tyhjä = ei
-    Kohde:
-        - Osoite
-            (Osoite, Postikoodi, Kaupunki)
-        - Status
-            (Odottaa)(Käynnissä)(Valmis)
-        - Varaus
-            (PVM)(Kello)
-        - Kesto
-            (minuutteina)
-        - Tekijä
-            (työntekijä, tyhjä = ilman tekijää)
-        - Lemmikit
-            (Koira)(Kissa), tyhjä = ei
+## Poikkeus: työntekijä sairastuu
+
+- Hänen Odottaa-kohteensa jäävät ilman tekijää.
+- Jokaiselle kohteelle ehdotetaan sijaista. Ehdolla ovat ne, jotka ovat:
+  - töissä
+  - ilman päällekkäistä vuoroa
+  - ilman allergiaa kohteen lemmikeille.
+- Vapaa-tilaiset näytetään omana ryhmänään.
+
+## Tekniikka
+
+| Osa        | Valinta                                     |
+| ---------- | ------------------------------------------- |
+| Frontend   | React, TypeScript, Vite                     |
+| Backend    | Express (Netlify Function, serverless-http) |
+| Tietokanta | Postgres (Netlify Database)                 |
+| Julkaisu   | Netlify                                     |
+
+## Tietomalli
+
+**Työntekijä**
+
+| Kenttä    | Arvot                                  |
+| --------- | -------------------------------------- |
+| Nimi      | esim. Elli Esimerkki                   |
+| Status    | Töissä / Vapaa / Sairas                |
+| Allergiat | Koira, Kissa (tyhjä = ei allergioita)  |
+
+**Kohde**
+
+| Kenttä   | Arvot                                       |
+| -------- | ------------------------------------------- |
+| Osoite   | osoite, postinumero, kaupunki               |
+| Status   | Odottaa / Käynnissä / Valmis                |
+| Varaus   | päivämäärä ja kellonaika                    |
+| Kesto    | minuutteina                                 |
+| Tekijä   | työntekijä (tyhjä = ilman tekijää)          |
+| Lemmikit | Koira, Kissa (tyhjä = ei lemmikkejä)        |
+
+## Esimerkkidata ja testaus
+
+Esimerkkidata on tiedostossa [netlify/lib/demodata.ts](netlify/lib/demodata.ts). Kohteet ovat aina kuluvalle päivälle. Kun päivälle ei ole kohteita, backend luo ne automaattisesti. `POST /api/nollaa` palauttaa demon alkutilaan.
+
+Kokeile poikkeusta merkitsemällä **Elli Esimerkki** sairaaksi. Tiedoston alussa on kuvattu, ketä kullekin vapautuvalle kohteelle pitäisi ehdottaa ja miksi.
+
+## Ajaminen paikallisesti
+
+```sh
+npm install
+npx netlify login   # kerran
+npm run dev         # http://localhost:8888
+```
+
+Taulut luodaan migraatiolla, jonka Netlify ajaa deployssa: [netlify/database/migrations/](netlify/database/migrations/). Paikallisesti migraatio ajetaan komennolla `npx netlify database migrations apply`.
