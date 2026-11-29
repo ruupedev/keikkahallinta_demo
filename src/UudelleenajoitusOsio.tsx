@@ -92,13 +92,12 @@ export default function UudelleenajoitusOsio({ kohde, onLahetetty }: Props) {
         </div>
       )}
 
-      <h4>Ehdotettavat ajat</h4>
       {lataa && <p className="heikko">Etsitään vapaita aikoja…</p>}
       {!lataa && ehdotukset?.length === 0 && (
         <p>Seuraavalle kahdelle viikolle ei löytynyt aikaa, jolle joku sopisi. Ota yhteyttä asiakkaaseen puhelimitse.</p>
       )}
       {!lataa && ehdotukset && ehdotukset.length > 0 && (
-        <ul className="ehdotukset">
+        <ul className="ehdotukset" aria-label="Ehdotettavat ajat">
           {ehdotukset.map((e, i) => (
             <li key={`${e.pvm}-${e.kello}`}>
               <label>
@@ -115,10 +114,12 @@ export default function UudelleenajoitusOsio({ kohde, onLahetetty }: Props) {
 
       {esikatselu && (
         <>
-          <h4>Tekstiviesti</h4>
-          <p className="heikko">
-            Lähettäjä: {LAHETTAJA} · {esikatselu.length} merkkiä, {viestienMaara(esikatselu)} tekstiviestiä
-          </p>
+          <h4>
+            Tekstiviesti{" "}
+            <span className="heikko">
+              · {LAHETTAJA} · {esikatselu.length} merkkiä, {viestienMaara(esikatselu)} viestiä
+            </span>
+          </h4>
           <pre className="sms">{esikatselu}</pre>
           <button type="button" className="nappi" onClick={laheta} disabled={lahettaa}>
             {lahettaa ? "Lähetetään…" : "Lähetä tekstiviesti (demo)"}

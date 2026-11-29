@@ -147,176 +147,182 @@ export default function TyontekijaKortti({ tyontekija: t, kohteet, onSulje, onMu
           </p>
         )}
 
-        <section className="tkortti__osio">
-          <h3>Kohteet tänään</h3>
-          {omatKohteet.length === 0 ? (
-            <p className="heikko">Ei kohteita.</p>
-          ) : (
-            <ul className="tkortti__kohteet">
-              {omatKohteet.map((k) => (
-                <li key={k.id}>
-                  <strong>
-                    {k.kello}–{loppuaika(k.kello, k.kesto)}
-                  </strong>{" "}
-                  {k.osoite} <span className="heikko">· {k.status}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="tkortti__osio">
-          <h3>Työaika</h3>
-          <p className="heikko">Viikkorytmi toistuu joka viikko. Päivä ilman työaikaa on vapaa.</p>
-          <div className="viikko">
-            {viikko.map((p, i) => (
-              <div key={i} className={`viikko__paiva ${p.tyossa ? "" : "viikko__paiva--vapaa"}`}>
-                <label className="viikko__nimi">
-                  <input type="checkbox" checked={p.tyossa} onChange={(e) => paivita(i, { tyossa: e.target.checked })} />
-                  {VIIKONPAIVAT[i]}
-                </label>
-                {p.tyossa ? (
-                  <span className="viikko__ajat">
-                    <input
-                      type="time"
-                      value={p.alku}
-                      onChange={(e) => paivita(i, { alku: e.target.value })}
-                      aria-label={`${VIIKONPAIVAT[i]} alku`}
-                    />
-                    –
-                    <input
-                      type="time"
-                      value={p.loppu}
-                      onChange={(e) => paivita(i, { loppu: e.target.value })}
-                      aria-label={`${VIIKONPAIVAT[i]} loppu`}
-                    />
-                    {p.alku >= p.loppu && <span className="virhe">Alun pitää olla ennen loppua</span>}
-                  </span>
-                ) : (
-                  <span className="heikko">Vapaa</span>
-                )}
-              </div>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="nappi"
-            onClick={tallennaViikko}
-            disabled={tallentaa || viikkoVirheellinen || !viikkoMuuttunut}
-          >
-            Tallenna työajat
-          </button>
-        </section>
-
-        <section className="tkortti__osio">
-          <h3>Sairauspoissaolot</h3>
-          {t.poissaolot.length === 0 ? (
-            <p className="heikko">Ei poissaoloja.</p>
-          ) : (
-            <ul className="tkortti__poissaolot">
-              {t.poissaolot.map((p) => (
-                <li key={p.id}>
-                  Sairas {p.alku === p.loppu ? pvmFi(p.alku) : `${pvmFi(p.alku)}–${pvmFi(p.loppu)}`}
-                  <button type="button" className="linkkinappi" onClick={() => poista(p.id)} disabled={tallentaa}>
-                    Poista
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {sairasVaihe === "kiinni" && (
-            <button type="button" className="nappi nappi--vaara" onClick={() => setSairasVaihe("valitse")}>
-              Merkitse sairaaksi
-            </button>
-          )}
-
-          {sairasVaihe !== "kiinni" && (
-            <div className="sairastuminen">
-              <div className="sairastuminen__jakso">
-                <label>
-                  Alkaen
-                  <input
-                    type="date"
-                    value={sairasAlku}
-                    onChange={(e) => {
-                      setSairasAlku(e.target.value);
-                      if (e.target.value > sairasLoppu) setSairasLoppu(e.target.value);
-                      setSairasVaihe("valitse");
-                    }}
-                  />
-                </label>
-                <label>
-                  Päättyen
-                  <input
-                    type="date"
-                    value={sairasLoppu}
-                    min={sairasAlku}
-                    onChange={(e) => {
-                      setSairasLoppu(e.target.value);
-                      setSairasVaihe("valitse");
-                    }}
-                  />
-                </label>
-              </div>
-
-              {sairasVaihe === "valitse" && (
-                <div className="sairastuminen__napit">
-                  <button
-                    type="button"
-                    className="nappi"
-                    onClick={esikatsele}
-                    disabled={tallentaa || !sairasAlku || !sairasLoppu || sairasAlku > sairasLoppu}
-                  >
-                    Jatka
-                  </button>
-                  <button type="button" className="linkkinappi" onClick={() => setSairasVaihe("kiinni")}>
-                    Peruuta
-                  </button>
-                </div>
+        {/* Kaksi saraketta, jottei korttia tarvitse vierittää: vasemmalla päivä ja
+            sairastuminen, oikealla viikkorytmi. Kapealla näytöllä allekkain. */}
+        <div className="tkortti__sarakkeet">
+          <div>
+            <section className="tkortti__osio">
+              <h3>Kohteet tänään</h3>
+              {omatKohteet.length === 0 ? (
+                <p className="heikko">Ei kohteita.</p>
+              ) : (
+                <ul className="tkortti__kohteet">
+                  {omatKohteet.map((k) => (
+                    <li key={k.id}>
+                      <strong>
+                        {k.kello}–{loppuaika(k.kello, k.kesto)}
+                      </strong>{" "}
+                      {k.osoite} <span className="heikko">· {k.status}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="tkortti__osio">
+              <h3>Sairauspoissaolot</h3>
+              {t.poissaolot.length === 0 ? (
+                <p className="heikko">Ei poissaoloja.</p>
+              ) : (
+                <ul className="tkortti__poissaolot">
+                  {t.poissaolot.map((p) => (
+                    <li key={p.id}>
+                      Sairas {p.alku === p.loppu ? pvmFi(p.alku) : `${pvmFi(p.alku)}–${pvmFi(p.loppu)}`}
+                      <button type="button" className="linkkinappi" onClick={() => poista(p.id)} disabled={tallentaa}>
+                        Poista
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
 
-              {sairasVaihe === "esikatselu" && (
-                <>
-                  {vapautuvat.length === 0 ? (
-                    <p>Ajanjaksolla ei ole odottavia kohteita. Mitään ei vapaudu.</p>
-                  ) : (
+              {sairasVaihe === "kiinni" && (
+                <button type="button" className="nappi nappi--vaara" onClick={() => setSairasVaihe("valitse")}>
+                  Merkitse sairaaksi
+                </button>
+              )}
+
+              {sairasVaihe !== "kiinni" && (
+                <div className="sairastuminen">
+                  <div className="sairastuminen__jakso">
+                    <label>
+                      Alkaen
+                      <input
+                        type="date"
+                        value={sairasAlku}
+                        onChange={(e) => {
+                          setSairasAlku(e.target.value);
+                          if (e.target.value > sairasLoppu) setSairasLoppu(e.target.value);
+                          setSairasVaihe("valitse");
+                        }}
+                      />
+                    </label>
+                    <label>
+                      Päättyen
+                      <input
+                        type="date"
+                        value={sairasLoppu}
+                        min={sairasAlku}
+                        onChange={(e) => {
+                          setSairasLoppu(e.target.value);
+                          setSairasVaihe("valitse");
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  {sairasVaihe === "valitse" && (
+                    <div className="sairastuminen__napit">
+                      <button
+                        type="button"
+                        className="nappi"
+                        onClick={esikatsele}
+                        disabled={tallentaa || !sairasAlku || !sairasLoppu || sairasAlku > sairasLoppu}
+                      >
+                        Jatka
+                      </button>
+                      <button type="button" className="linkkinappi" onClick={() => setSairasVaihe("kiinni")}>
+                        Peruuta
+                      </button>
+                    </div>
+                  )}
+
+                  {sairasVaihe === "esikatselu" && (
                     <>
-                      <p>
-                        <strong>Nämä kohteet jäävät ilman tekijää:</strong>
-                      </p>
-                      <ul className="tkortti__kohteet">
-                        {vapautuvat.map((k) => (
-                          <li key={k.id}>
-                            {k.pvm !== tanaanPvm() && <>{pvmFi(k.pvm)} </>}
-                            <strong>
-                              {k.kello}–{loppuaika(k.kello, k.kesto)}
-                            </strong>{" "}
-                            {k.osoite}
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="heikko">Käynnissä- ja Valmis-kohteet pysyvät hänellä.</p>
+                      {vapautuvat.length === 0 ? (
+                        <p>Ajanjaksolla ei ole odottavia kohteita. Mitään ei vapaudu.</p>
+                      ) : (
+                        <>
+                          <p>
+                            <strong>Nämä kohteet jäävät ilman tekijää:</strong>
+                          </p>
+                          <ul className="tkortti__kohteet">
+                            {vapautuvat.map((k) => (
+                              <li key={k.id}>
+                                {k.pvm !== tanaanPvm() && <>{pvmFi(k.pvm)} </>}
+                                <strong>
+                                  {k.kello}–{loppuaika(k.kello, k.kesto)}
+                                </strong>{" "}
+                                {k.osoite}
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="heikko">Käynnissä- ja Valmis-kohteet pysyvät hänellä.</p>
+                        </>
+                      )}
+                      <div className="sairastuminen__napit">
+                        <button
+                          type="button"
+                          className="nappi nappi--vaara"
+                          onClick={vahvistaSairastuminen}
+                          disabled={tallentaa}
+                        >
+                          Vahvista sairastuminen
+                        </button>
+                        <button type="button" className="linkkinappi" onClick={() => setSairasVaihe("kiinni")}>
+                          Peruuta
+                        </button>
+                      </div>
                     </>
                   )}
-                  <div className="sairastuminen__napit">
-                    <button
-                      type="button"
-                      className="nappi nappi--vaara"
-                      onClick={vahvistaSairastuminen}
-                      disabled={tallentaa}
-                    >
-                      Vahvista sairastuminen
-                    </button>
-                    <button type="button" className="linkkinappi" onClick={() => setSairasVaihe("kiinni")}>
-                      Peruuta
-                    </button>
-                  </div>
-                </>
+                </div>
               )}
-            </div>
-          )}
-        </section>
+            </section>
+          </div>
+          <div>
+            <section className="tkortti__osio">
+              <h3>Työaika</h3>
+              <p className="heikko">Viikkorytmi toistuu joka viikko. Päivä ilman työaikaa on vapaa.</p>
+              <div className="viikko">
+                {viikko.map((p, i) => (
+                  <div key={i} className={`viikko__paiva ${p.tyossa ? "" : "viikko__paiva--vapaa"}`}>
+                    <label className="viikko__nimi">
+                      <input type="checkbox" checked={p.tyossa} onChange={(e) => paivita(i, { tyossa: e.target.checked })} />
+                      {VIIKONPAIVAT[i]}
+                    </label>
+                    {p.tyossa ? (
+                      <span className="viikko__ajat">
+                        <input
+                          type="time"
+                          value={p.alku}
+                          onChange={(e) => paivita(i, { alku: e.target.value })}
+                          aria-label={`${VIIKONPAIVAT[i]} alku`}
+                        />
+                        –
+                        <input
+                          type="time"
+                          value={p.loppu}
+                          onChange={(e) => paivita(i, { loppu: e.target.value })}
+                          aria-label={`${VIIKONPAIVAT[i]} loppu`}
+                        />
+                        {p.alku >= p.loppu && <span className="virhe">Alun pitää olla ennen loppua</span>}
+                      </span>
+                    ) : (
+                      <span className="heikko">Vapaa</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="nappi"
+                onClick={tallennaViikko}
+                disabled={tallentaa || viikkoVirheellinen || !viikkoMuuttunut}
+              >
+                Tallenna työajat
+              </button>
+            </section>
+          </div>
+        </div>
       </div>
     </dialog>
   );

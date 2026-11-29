@@ -112,6 +112,22 @@ export default function KohdePaneeli({
                     const uusiRyhma = i === 0 || a.ryhma !== arviot[i - 1].ryhma;
                     const t = a.tyontekija;
                     const sopii = a.ryhma === "sopii";
+                    if (a.ryhma === "ei") {
+                      // Ei voi tehdä: yksi rivi, nimi ja syyt. Pitää paneelin matalana.
+                      return (
+                        <Fragment key={t.id}>
+                          {uusiRyhma && <li className="tyontekija__ryhma">{ryhmaOtsikko[a.ryhma]}</li>}
+                          <li className="tyontekija tyontekija--ei">
+                            <strong>{t.nimi}</strong>
+                            <ul className="syyt">
+                              {a.syyt.map((s) => (
+                                <li key={s}>{s}</li>
+                              ))}
+                            </ul>
+                          </li>
+                        </Fragment>
+                      );
+                    }
                     return (
                       <Fragment key={t.id}>
                         {uusiRyhma && <li className="tyontekija__ryhma">{ryhmaOtsikko[a.ryhma]}</li>}
@@ -209,28 +225,18 @@ export default function KohdePaneeli({
           {/* Oikea: kohteen tiedot ja uudelleenajoitus */}
           <section className="kpaneeli__oikea">
             <h3>Kohteen tiedot</h3>
+            {/* Aika ja katuosoite näkyvät jo otsikossa. */}
             <dl className="tiedot">
-              <dt>Aika</dt>
-              <dd>
-                {kohde.kello}–{loppuaika(kohde.kello, kohde.kesto)} ({kohde.kesto} min)
-              </dd>
               <dt>Osoite</dt>
               <dd>
-                {kohde.osoite}
-                <br />
-                {kohde.postinumero} {kohde.kaupunki}
+                {kohde.osoite}, {kohde.postinumero} {kohde.kaupunki}
               </dd>
               <dt>Lemmikit</dt>
               <dd>{kohde.lemmikit.length > 0 ? kohde.lemmikit.join(", ") : "Ei lemmikkejä"}</dd>
               <dt>Asiakas</dt>
               <dd>
                 {kohde.asiakas_nimi ?? "Tuntematon"}
-                {kohde.asiakas_puhelin && (
-                  <>
-                    <br />
-                    <span className="heikko">{peitaPuhelin(kohde.asiakas_puhelin)}</span>
-                  </>
-                )}
+                {kohde.asiakas_puhelin && <span className="heikko"> · {peitaPuhelin(kohde.asiakas_puhelin)}</span>}
               </dd>
             </dl>
 
