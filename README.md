@@ -7,6 +7,7 @@ Selaimessa toimiva minidemo siivousyrityksen työnjohtajalle: päivän kohteet, 
 ## Mitä demossa voi tehdä
 
 **Päivänäkymä**
+- Ylhäällä **Kokeile näin** -ohje: demon pääpolku kolmessa vaiheessa. Sulkeminen muistetaan selaimeen, ja otsikon *Näytä ohje* tuo sen takaisin.
 - Ylimpänä **Vaatii huomiota**: odottavat kohteet ilman tekijää tai myöhässä. Kortti kertoo, montako tekijää sopisi, tai ettei ketään sovi (silloin uudelleenajoitus).
 - Muut kohteet kortteina statuksen mukaan: Odottaa, Käynnissä, Valmis. Kortilla näkyy, milloin kohde alkaa tai paljonko on jäljellä.
 - Oikealla työntekijät: status, päivän työaika ja keikat aikajärjestyksessä.

@@ -123,6 +123,30 @@ h1 { font-size: 1.6rem; margin: 0; }
 }
 .ilmoitus--virhe { background: #fde4e4; border-color: #c0392b; color: #8a1c14; }
 
+/* Kokeile näin -ohje */
+.ohje {
+  margin: 0 0 24px;
+  padding: 14px 18px;
+  border: 1px solid #c9d8ef;
+  border-radius: 10px;
+  background: #eef3fb;
+  max-width: 760px;
+}
+.ohje__ylä { display: flex; justify-content: space-between; align-items: center; }
+.ohje h2 { margin: 0; font-size: 1rem; }
+.ohje ol { margin: 8px 0 6px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.ohje__nollaa { margin: 0; font-size: 0.85rem; color: var(--heikko); }
+.ohje__sulje {
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--heikko);
+  cursor: pointer;
+  padding: 0 4px;
+}
+.ohje__sulje:hover { color: #1d1d1f; }
+
 /* Statusryhmät */
 .ryhma { margin-bottom: 32px; }
 .ryhma h2 {

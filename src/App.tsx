@@ -7,6 +7,7 @@ import { DEMO_KELLO, nytMinuutteina, vaatiiHuomiota } from "./aika";
 import { ApiVirhe, asetaTekija, haeKohteet, haeTyontekijat, nollaaDemo } from "./api";
 import KohdeKortti from "./KohdeKortti";
 import KohdePaneeli from "./KohdePaneeli";
+import KokeileOhje, { muistaOhjeSuljettu, ohjeSuljettu } from "./KokeileOhje";
 import { arvioiSijaiset } from "./sijaiset";
 import LisaaKohde from "./LisaaKohde";
 import TyontekijaKortti from "./TyontekijaKortti";
@@ -35,6 +36,11 @@ export default function App() {
   const [ilmoitus, setIlmoitus] = useState<string | null>(null);
   const [nollaaKaynnissa, setNollaaKaynnissa] = useState(false);
   const [lisaaAuki, setLisaaAuki] = useState(false);
+  const [ohjeAuki, setOhjeAuki] = useState(() => !ohjeSuljettu());
+  const naytaOhje = (auki: boolean) => {
+    setOhjeAuki(auki);
+    muistaOhjeSuljettu(!auki);
+  };
   // Kortit näyttävät aikasuhteen nykyhetkeen ("alkaa 20 min päästä"). Demossa kello on kiinteä.
   const nytMin = nytMinuutteina();
 
@@ -120,6 +126,14 @@ export default function App() {
           <h1>Päivän kohteet</h1>
           <p className="otsikko__pvm">
             {paivaTanaan()} · klo {DEMO_KELLO.replace(/^0/, "")} <span className="otsikko__demokello">(demon kello)</span>
+            {!ohjeAuki && (
+              <>
+                {" · "}
+                <button type="button" className="linkkinappi" onClick={() => naytaOhje(true)}>
+                  Näytä ohje
+                </button>
+              </>
+            )}
           </p>
         </div>
         <div className="otsikko__napit">
@@ -131,6 +145,7 @@ export default function App() {
           </button>
         </div>
       </header>
+      {ohjeAuki && <KokeileOhje onSulje={() => naytaOhje(false)} />}
       {ilmoitus && (
         <p className="ilmoitus" role="status">
           {ilmoitus}
