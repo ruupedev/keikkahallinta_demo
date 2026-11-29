@@ -2,10 +2,12 @@
 //   - haku nimellä (Enter avaa ensimmäisen osuman)
 //   - suodatus statuksen mukaan, määrät näkyvissä
 //   - tiivis rivi: nimi, status ja päivän aikajana (työaika + keikat), ei keikkalistaa
-//   - lista vierittyy omassa laatikossaan, ei koko sivun mukana
+//   - lista vierittyy omassa laatikossaan, ei koko sivun mukana. Laatikon korkeus
+//     lasketaan sen yläreunasta ruudun alareunaan, jotta viimeinenkin nimi näkyy
+//     jo sivun ylälaidassa (palkki alkaa silloin otsikon ja ohjeen alta).
 // Työntekijän klikkaus avaa työntekijäkortin, jossa on keikat ja muut tiedot.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { aikajanaRajat, kelloksi, loppuaika, minuuteiksi, pvmFi, tanaanPvm } from "./aika";
 import type { Kohde, Tyontekija, TyontekijaStatus } from "./types";
 
@@ -32,6 +34,8 @@ function sairasTanaan(t: Tyontekija) {
 }
 
 export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }: Props) {
+  const palkki = useRef<HTMLElement>(null);
+  useKorkeusRuudunAlareunaan(palkki);
   const [haku, setHaku] = useState("");
   const [suodatin, setSuodatin] = useState<TyontekijaStatus | null>(null);
 
@@ -59,7 +63,7 @@ export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }
     .sort((a, b) => JARJESTYS.indexOf(a.status) - JARJESTYS.indexOf(b.status) || a.nimi.localeCompare(b.nimi, "fi"));
 
   return (
-    <aside className="tyontekijat">
+    <aside className="tyontekijat" ref={palkki}>
       <h2>
         Työntekijät <span className="ryhma__maara">{tyontekijat.length}</span>
       </h2>
@@ -171,4 +175,42 @@ export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }
       </ul>
     </aside>
   );
+}
+
+// Rajaa palkin korkeuden sen yläreunasta ruudun alareunaan (16 px marginaali).
+// Pelkkä CSS (100vh - 32px) jättää alaosan ruudun alle, kunnes sticky tarttuu.
+// Kapealla näytöllä palkki on kohteiden alla ilman omaa vieritystä.
+const MARGINAALI = 16;
+function useKorkeusRuudunAlareunaan(ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const levea = window.matchMedia("(min-width: 861px)");
+    let ajastettu = 0;
+    const paivita = () => {
+      ajastettu = 0;
+      if (!levea.matches) {
+        el.style.maxHeight = "";
+        return;
+      }
+      const yla = Math.max(el.getBoundingClientRect().top, MARGINAALI);
+      el.style.maxHeight = `${window.innerHeight - yla - MARGINAALI}px`;
+    };
+    const pyyda = () => {
+      if (!ajastettu) ajastettu = requestAnimationFrame(paivita);
+    };
+    paivita();
+    window.addEventListener("scroll", pyyda, { passive: true });
+    window.addEventListener("resize", pyyda);
+    levea.addEventListener("change", pyyda);
+    const havainnoija = new ResizeObserver(pyyda); // esim. ohjeen sulkeminen siirtää palkkia
+    havainnoija.observe(document.body);
+    return () => {
+      window.removeEventListener("scroll", pyyda);
+      window.removeEventListener("resize", pyyda);
+      levea.removeEventListener("change", pyyda);
+      havainnoija.disconnect();
+      if (ajastettu) cancelAnimationFrame(ajastettu);
+    };
+  }, [ref]);
 }
