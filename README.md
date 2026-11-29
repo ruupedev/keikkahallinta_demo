@@ -11,7 +11,7 @@ Selaimessa toimiva minidemo siivousyrityksen työnjohtajalle: päivän kohteet, 
 - **Kokeile näin** -ohje: demon pääpolku kolmessa vaiheessa. Sulkeminen muistetaan selaimeen, ja otsikon *Näytä ohje* tuo sen takaisin.
 - **Vaatii huomiota** ylimpänä: odottavat kohteet ilman tekijää tai myöhässä. Kortti kertoo, montako tekijää sopisi, tai ettei ketään sovi (silloin seuraava askel on uudelleenajoitus). Kun kaikki on hoidettu, ryhmä kertoo sen.
 - Muut kohteet ryhmiteltyinä: **Odottaa**, **Käynnissä**, **Valmis**. Kortilla näkyy aikatieto vain, kun siitä on hyötyä: "Alkaa 15 min päästä" (alle tunti), "Myöhässä", tai käynnissä olevalla "1 h 45 min jäljellä". Valmiit näkyvät tiiviinä yhden rivin kortteina.
-- Työntekijät: status, päivän työaika, allergiat ja keikat aikajärjestyksessä.
+- **Työntekijät** sivupalkissa, tehty kestämään kymmeniä tekijöitä: haku nimellä (Enter avaa ensimmäisen osuman), suodatus statuksen mukaan (Töissä / Vapaa / Sairas, määrät näkyvissä) ja tiivis rivi, jossa päivän aikajana: työaika, keikat statuksen väreillä ja punainen viiva demon kellonajan kohdalla. Pitkä lista vierittyy omassa laatikossaan.
 - **Nollaa demo** palauttaa esimerkkidatan alkutilaan.
 
 **Kohdepaneeli** (klikkaa kohdekorttia)
@@ -119,10 +119,10 @@ npm test      # sääntöjen yksikkötestit
 
 ## Miten testattiin
 
-- **Yksikkötestit** (29 kpl, `npm test`):
+- **Yksikkötestit** (31 kpl, `npm test`):
   - [src/sijaiset.test.ts](src/sijaiset.test.ts): sijaisen säännöt ja reunatapaukset (peräkkäiset vuorot, työajan raja) sekä koko sairastumisskenaario
   - [src/aikaehdotukset.test.ts](src/aikaehdotukset.test.ts): aikaehdotukset, vapaat ajat ja tekstiviestin sisältö, myös se, ettei viestissä näy terveystietoa, nimeä eikä osoitetta
-  - [src/aika.test.ts](src/aika.test.ts): kortin aikatieto (alkaa pian, myöhässä, jäljellä, tunnin raja) ja "Vaatii huomiota" -sääntö
+  - [src/aika.test.ts](src/aika.test.ts): kortin aikatieto (alkaa pian, myöhässä, jäljellä, tunnin raja) ja "Vaatii huomiota" -sääntö sekä työntekijälistan aikajanan rajat
 - **Backendin reitit** testattiin paikallista Postgresia vasten:
   - onnistuneet tallennukset ja virheelliset syötteet
   - vanhentuneet tiedot (esim. tekijä ehti varautua)
@@ -138,4 +138,5 @@ npm test      # sääntöjen yksikkötestit
 - Esimerkkidata luodaan uudelleen joka päivä, joten tuleville päiville lisätyt kohteet häviävät päivän vaihtuessa.
 - Ei kirjautumista eikä käyttöoikeuksia. Kuka tahansa linkin saanut voi muokata demoa.
 - Puhelimella pisimpiä ikkunoita joutuu vierittämään.
+- Jatkokehitys isommalle porukalle: oma **Työntekijät-näkymä aikajanana** (rivit = tekijät, vaakasuunnassa kellonaika, palkit = kohteet), jossa vapaat aukot näkyvät koko päivältä kerralla. Sivupalkin aikajana on tämän pienoisversio.
 - Käyttöliittymällä ei ole automaattisia testejä.

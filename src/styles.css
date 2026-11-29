@@ -32,7 +32,53 @@ main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
   border: 1px solid var(--reuna);
   border-radius: 10px;
   padding: 14px 16px;
+  /* Pitkä lista vierittyy omassa laatikossaan, ei koko sivun mukana. */
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: calc(100vh - 32px);
 }
+.tyontekijat__rivit { overflow-y: auto; min-height: 0; flex: 1; }
+@media (max-width: 860px) {
+  .tyontekijat { position: static; max-height: none; }
+}
+.tyontekijat__haku {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 6px 9px;
+  border: 1px solid var(--reuna);
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+.suodattimet { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.suodatin {
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 2px 8px;
+  border: 1px solid var(--reuna);
+  border-radius: 999px;
+  background: var(--pinta);
+  color: var(--heikko);
+  cursor: pointer;
+}
+.suodatin span { font-weight: 600; }
+.suodatin[aria-pressed="true"] { background: #1b4f91; border-color: #1b4f91; color: #fff; }
+
+/* Tiivis työntekijärivi ja päivän aikajana */
+.tyontekija--tiivis { padding: 6px 0; }
+.tyontekija__nimi { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.tyontekija__nimi strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tyontekija__nimi .allergia { font-size: 0.75rem; white-space: nowrap; }
+.tyontekija--tiivis .status { font-size: 0.72rem; padding: 1px 7px; }
+.tyontekija--tiivis .tyontekija__tiedot { margin-top: 3px; font-size: 0.8rem; }
+.aikajana__asteikko { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--heikko); margin-bottom: 2px; }
+.aikajana { position: relative; height: 10px; margin-top: 4px; border-radius: 3px; background: #f1f1ed; }
+.aikajana__tunti { position: absolute; top: 0; bottom: 0; width: 1px; background: #e2e2dc; }
+.aikajana__tyoaika { position: absolute; top: 0; bottom: 0; background: #dfe9f6; border-radius: 3px; }
+.aikajana__keikka { position: absolute; top: 1px; bottom: 1px; border-radius: 2px; background: #6b8fc4; box-shadow: 0 0 0 1px #fff; }
+.aikajana__keikka--kaynnissa { background: #e0b000; }
+.aikajana__keikka--valmis { background: #2e9e52; }
+.aikajana__nyt { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #c0392b; border-radius: 1px; }
 .tyontekijat h2 {
   font-size: 1.1rem;
   margin: 0 0 12px;

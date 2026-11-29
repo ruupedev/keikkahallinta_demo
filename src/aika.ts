@@ -85,3 +85,12 @@ export function vaatiiHuomiota(
   if (kohde.status !== "Odottaa") return false;
   return kohde.tekija_id === null || minuuteiksi(kohde.kello) < nytMin;
 }
+
+// Työntekijälistan aikajanan rajat minuutteina: aikaisimmasta alusta myöhäisimpään
+// loppuun tasatunneiksi pyöristettynä. Tyhjällä listalla 07:00–18:00.
+export function aikajanaRajat(valit: { alku: string; loppu: string }[]): { alku: number; loppu: number } {
+  if (valit.length === 0) return { alku: 7 * 60, loppu: 18 * 60 };
+  const alku = Math.min(...valit.map((v) => minuuteiksi(v.alku)));
+  const loppu = Math.max(...valit.map((v) => minuuteiksi(v.loppu)));
+  return { alku: Math.floor(alku / 60) * 60, loppu: Math.ceil(loppu / 60) * 60 };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aikaTila, kestoTekstiksi, vaatiiHuomiota } from "./aika";
+import { aikaTila, aikajanaRajat, kestoTekstiksi, vaatiiHuomiota } from "./aika";
 
 const kohde = (status: string, kello = "10:00", kesto = 90) => ({ status, kello, kesto });
 const klo = (h: number, m = 0) => h * 60 + m;
@@ -41,5 +41,18 @@ describe("vaatiiHuomiota", () => {
     expect(vaatiiHuomiota(k("Odottaa", 1), klo(10))).toBe(false);
     expect(vaatiiHuomiota(k("Käynnissä", null), klo(11))).toBe(false);
     expect(vaatiiHuomiota(k("Valmis", null), klo(11))).toBe(false);
+  });
+});
+
+describe("aikajanaRajat", () => {
+  it("pyöristää aikaisimman alun alas ja myöhäisimmän lopun ylös tasatunteihin", () => {
+    expect(aikajanaRajat([{ alku: "07:30", loppu: "16:00" }, { alku: "16:30", loppu: "18:00" }])).toEqual({
+      alku: klo(7),
+      loppu: klo(18),
+    });
+    expect(aikajanaRajat([{ alku: "08:00", loppu: "17:15" }])).toEqual({ alku: klo(8), loppu: klo(18) });
+  });
+  it("tyhjällä listalla 07:00–18:00", () => {
+    expect(aikajanaRajat([])).toEqual({ alku: klo(7), loppu: klo(18) });
   });
 });
