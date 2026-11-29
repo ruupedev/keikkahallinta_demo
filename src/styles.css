@@ -755,3 +755,8 @@ h1 { font-size: 1.6rem; margin: 0; }
 .kortti__aika { color: #1b4f91; } /* sama sininen aika kuin ikkunoiden otsakkeessa */
 .kortti__tiedot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.88rem; color: var(--heikko); }
 .kortti__asiakas { font-size: 0.85rem; color: var(--heikko); margin-top: -4px; }
+
+/* Sijaisen puhelinnumero kohdepaneelin rivillä */
+.sijainen__puhelin { font-size: 0.85rem; font-weight: 600; color: #1b4f91; text-decoration: none; white-space: nowrap; }
+.sijainen__puhelin:hover { text-decoration: underline; }
+.sijainen__puhelin:focus-visible { outline: 2px solid #1b4f91; outline-offset: 2px; border-radius: 3px; }

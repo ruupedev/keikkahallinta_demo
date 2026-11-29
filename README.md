@@ -26,6 +26,7 @@ Selaimessa toimiva minidemo siivousyrityksen työnjohtajalle: päivän kohteet, 
 - Kohde ilman tekijää: tekijät ryhmiteltyinä
   - **Voisi tehdä** (vihreä): klikkaus asettaa tekijäksi.
   - **Vapaalla, voisi kysyä** (keltainen).
+  - Molemmissa tekijän puhelinnumero soitettavana linkkinä nimen vieressä: sijaiselle soitetaan yleensä ensin. Numeron klikkaus ei aseta tekijää.
   - Molemmissa **Avaa tiedot** avaa työntekijäkortin puhelinnumeroineen paneelin päälle. Kortin sulkeminen palaa samaan kohteeseen, joten soiton jälkeen tekijän voi asettaa heti.
   - **Ei voi tehdä** (määrä näkyy otsikossa): oletuksena kiinni, jottei iso porukka venytä ikkunaa. Avattuna yksi rivi per tekijä syineen (esim. "Työaika 07:00–14:00", "Allergia: Koira", "Päällekkäin: 14:00–16:00 Demotie 20").
 - Kohde, jolla on tekijä: kapeampi ikkuna, jossa tekijän puhelin, työaika ja päivän keikat sekä linkki työntekijäkorttiin.

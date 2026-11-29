@@ -131,7 +131,22 @@ export default function KohdePaneeli({
                           })}
                         >
                           <div className="tyontekija__rivi">
-                            <strong>{t.nimi}</strong>
+                            <span className="tyontekija__nimi">
+                              <strong>{t.nimi}</strong>
+                              {/* Sijaiselle soitetaan: numero suoraan rivillä. Klikkaus ja Enter
+                                  eivät saa valua rivin "aseta tekijäksi" -toimintoon. */}
+                              {t.puhelin && (
+                                <a
+                                  className="sijainen__puhelin"
+                                  href={`tel:${t.puhelin.replace(/\s/g, "")}`}
+                                  title={`Soita: ${t.nimi}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onKeyDown={(e) => e.stopPropagation()}
+                                >
+                                  📞 {t.puhelin}
+                                </a>
+                              )}
+                            </span>
                             <span className={`status status--${tyontekijaStatus[t.status]}`}>{t.status}</span>
                           </div>
                           <div className="tyontekija__tiedot">
