@@ -3,10 +3,11 @@
 // Työntekijän klikkaus avaa työntekijäkortin (työajat, poissaolot).
 
 import { useCallback, useEffect, useState } from "react";
-import { DEMO_KELLO, nytMinuutteina } from "./aika";
+import { DEMO_KELLO, nytMinuutteina, vaatiiHuomiota } from "./aika";
 import { ApiVirhe, asetaTekija, haeKohteet, haeTyontekijat, nollaaDemo } from "./api";
 import KohdeKortti from "./KohdeKortti";
 import KohdePaneeli from "./KohdePaneeli";
+import { arvioiSijaiset } from "./sijaiset";
 import LisaaKohde from "./LisaaKohde";
 import TyontekijaKortti from "./TyontekijaKortti";
 import TyontekijaLista from "./TyontekijaLista";
@@ -145,31 +146,56 @@ export default function App() {
       {!lataa && !virhe && (
         <div className="asettelu">
           <div className="asettelu__kohteet">
-            {STATUKSET.map((status) => {
-              const ryhma = kohteet.filter((k) => k.status === status);
-              return (
-                <section key={status} className="ryhma">
-                  <h2>
-                    {status} <span className="ryhma__maara">{ryhma.length}</span>
-                  </h2>
-                  {ryhma.length === 0 ? (
-                    <p className="ryhma__tyhja">Ei kohteita.</p>
-                  ) : (
-                    <div className={status === "Valmis" ? "kortit kortit--valmiit" : "kortit"}>
-                      {ryhma.map((k) => (
-                        <KohdeKortti
-                          key={k.id}
-                          kohde={k}
-                          tekija={tekija(k.tekija_id)}
-                          nytMin={nytMin}
-                          onAvaa={() => avaaKohde(k.id)}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </section>
+            {(() => {
+              // Poikkeukset ylimmäksi: odottavat kohteet ilman tekijää tai myöhässä.
+              // Ne näytetään vain tässä ryhmässä, ei uudestaan Odottaa-ryhmässä.
+              const huomio = kohteet.filter((k) => vaatiiHuomiota(k, nytMin));
+              const kortti = (k: Kohde) => (
+                <KohdeKortti
+                  key={k.id}
+                  kohde={k}
+                  tekija={tekija(k.tekija_id)}
+                  nytMin={nytMin}
+                  sopivia={
+                    k.tekija_id === null
+                      ? arvioiSijaiset(k, tyontekijat, kohteet).filter((a) => a.ryhma === "sopii").length
+                      : undefined
+                  }
+                  onAvaa={() => avaaKohde(k.id)}
+                />
               );
-            })}
+              return (
+                <>
+                  <section className="ryhma ryhma--huomio">
+                    <h2>
+                      Vaatii huomiota <span className="ryhma__maara">{huomio.length}</span>
+                    </h2>
+                    {huomio.length === 0 ? (
+                      <p className="ryhma__tyhja">Kaikilla tämän päivän kohteilla on tekijä.</p>
+                    ) : (
+                      <div className="kortit">{huomio.map(kortti)}</div>
+                    )}
+                  </section>
+                  {STATUKSET.map((status) => {
+                    const ryhma = kohteet.filter((k) => k.status === status && !vaatiiHuomiota(k, nytMin));
+                    return (
+                      <section key={status} className="ryhma">
+                        <h2>
+                          {status} <span className="ryhma__maara">{ryhma.length}</span>
+                        </h2>
+                        {ryhma.length === 0 ? (
+                          <p className="ryhma__tyhja">Ei kohteita.</p>
+                        ) : (
+                          <div className={status === "Valmis" ? "kortit kortit--valmiit" : "kortit"}>
+                            {ryhma.map(kortti)}
+                          </div>
+                        )}
+                      </section>
+                    );
+                  })}
+                </>
+              );
+            })()}
           </div>
           <TyontekijaLista tyontekijat={tyontekijat} kohteet={kohteet} onAvaa={setAvoinTyontekijaId} />
         </div>

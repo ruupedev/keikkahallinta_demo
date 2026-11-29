@@ -142,6 +142,12 @@ h1 { font-size: 1.6rem; margin: 0; }
 }
 .ryhma__tyhja { color: var(--heikko); margin: 0; }
 
+/* Vaatii huomiota: poikkeukset ylimpänä */
+.ryhma--huomio h2 { color: var(--varoitus); }
+.ryhma--huomio .ryhma__maara { background: var(--varoitus); color: #fff; }
+.sopivia { color: #1a6130; }
+.sopivia--ei { color: #a3201c; }
+
 /* Korttiruudukko */
 .kortit {
   display: grid;

@@ -51,8 +51,9 @@ export function kestoTekstiksi(minuutit: number): string {
 
 export type AikaSavy = "tavallinen" | "pian" | "myohassa";
 
-// Kohteen suhde nykyhetkeen kortilla: milloin alkaa, onko myöhässä, paljonko on jäljellä.
-// Palauttaa null, kun sanottavaa ei ole (valmis kohde).
+// Kohteen suhde nykyhetkeen kortilla: alkaa pian, on myöhässä tai paljonko on jäljellä.
+// Palauttaa null, kun sanottavaa ei ole: valmis kohde tai yli tunnin päästä alkava,
+// jottei jokaisella kortilla toistu "alkaa 5 h päästä".
 export function aikaTila(
   kohde: { status: string; kello: string; kesto: number },
   nytMin: number,
@@ -64,7 +65,8 @@ export function aikaTila(
     const ero = alku - nytMin;
     if (ero < 0) return { teksti: `Myöhässä ${kestoTekstiksi(-ero)}`, savy: "myohassa" };
     if (ero === 0) return { teksti: "Alkaa nyt", savy: "pian" };
-    return { teksti: `Alkaa ${kestoTekstiksi(ero)} päästä`, savy: ero <= 60 ? "pian" : "tavallinen" };
+    if (ero > 60) return null;
+    return { teksti: `Alkaa ${kestoTekstiksi(ero)} päästä`, savy: "pian" };
   }
   if (kohde.status === "Käynnissä") {
     const jaljella = loppu - nytMin;
@@ -72,4 +74,14 @@ export function aikaTila(
     return { teksti: `${kestoTekstiksi(jaljella)} jäljellä`, savy: "tavallinen" };
   }
   return null;
+}
+
+// Nostetaanko kohde "Vaatii huomiota" -ryhmään: odottava kohde, jolta puuttuu tekijä
+// tai jonka alkuaika on jo mennyt.
+export function vaatiiHuomiota(
+  kohde: { status: string; kello: string; tekija_id: number | null },
+  nytMin: number,
+): boolean {
+  if (kohde.status !== "Odottaa") return false;
+  return kohde.tekija_id === null || minuuteiksi(kohde.kello) < nytMin;
 }

@@ -7,7 +7,8 @@ Selaimessa toimiva minidemo siivousyrityksen työnjohtajalle: päivän kohteet, 
 ## Mitä demossa voi tehdä
 
 **Päivänäkymä**
-- Päivän kohteet kortteina statuksen mukaan: Odottaa, Käynnissä, Valmis. Kohde ilman tekijää näkyy oranssina.
+- Ylimpänä **Vaatii huomiota**: odottavat kohteet ilman tekijää tai myöhässä. Kortti kertoo, montako tekijää sopisi, tai ettei ketään sovi (silloin uudelleenajoitus).
+- Muut kohteet kortteina statuksen mukaan: Odottaa, Käynnissä, Valmis. Kortilla näkyy, milloin kohde alkaa tai paljonko on jäljellä.
 - Oikealla työntekijät: status, päivän työaika ja keikat aikajärjestyksessä.
 - **Nollaa demo** palauttaa esimerkkidatan alkutilaan.
 

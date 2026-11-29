@@ -7,17 +7,12 @@ import type { Kohde, Tyontekija } from "./types";
 interface Props {
   kohde: Kohde;
   tekija: Tyontekija | undefined;
-  nytMin: number; // kellonaika nyt minuutteina (Suomen aika)
+  nytMin: number; // kellonaika nyt minuutteina (demon kello)
+  sopivia?: number; // kohde ilman tekijää: montako tekijää sopisi
   onAvaa: () => void;
 }
 
-const statusLuokka = {
-  Odottaa: "odottaa",
-  Käynnissä: "kaynnissa",
-  Valmis: "valmis",
-} as const;
-
-export default function KohdeKortti({ kohde, tekija, nytMin, onAvaa }: Props) {
+export default function KohdeKortti({ kohde, tekija, nytMin, sopivia, onAvaa }: Props) {
   const ilmanTekijaa = kohde.tekija_id === null;
   const valmis = kohde.status === "Valmis";
   const aika = `${kohde.kello}–${loppuaika(kohde.kello, kohde.kesto)}`;
@@ -51,10 +46,8 @@ export default function KohdeKortti({ kohde, tekija, nytMin, onAvaa }: Props) {
   return (
     <article className={`kortti kortti--valittava ${ilmanTekijaa ? "kortti--ilman" : ""}`} {...yhteiset}>
       <div className="kortti__kohde">
-        <div className="kortti__rivi">
-          <span className="kortti__aika">{aika}</span>
-          <span className={`status status--${statusLuokka[kohde.status]}`}>{kohde.status}</span>
-        </div>
+        {/* Statusta ei näytetä kortilla: ryhmän otsikko kertoo sen jo. */}
+        <span className="kortti__aika">{aika}</span>
         {tila && <span className={`aikatila aikatila--${tila.savy}`}>{tila.teksti}</span>}
 
         <div className="kortti__osoite">
@@ -85,7 +78,19 @@ export default function KohdeKortti({ kohde, tekija, nytMin, onAvaa }: Props) {
                 Uusi aika ehdotettu {kohde.uusi_aika_ehdotettu.slice(11)}
               </span>
             )}
-            <span className="kortti__vihje">Avaa nähdäksesi sopivat tekijät</span>
+            {sopivia === undefined ? (
+              <span className="kortti__vihje">Avaa nähdäksesi sopivat tekijät</span>
+            ) : sopivia > 0 ? (
+              <span className="kortti__vihje">
+                <strong className="sopivia">{sopivia === 1 ? "1 sopiva tekijä" : `${sopivia} sopivaa tekijää`}</strong>
+                {" · avaa ja valitse"}
+              </span>
+            ) : (
+              <span className="kortti__vihje">
+                <strong className="sopivia sopivia--ei">Ei sopivaa tekijää</strong>
+                {" · avaa ja ehdota uutta aikaa"}
+              </span>
+            )}
           </>
         ) : (
           <strong>{tekijaNimi}</strong>
