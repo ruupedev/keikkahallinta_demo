@@ -22,6 +22,10 @@ async function kutsu<T>(polku: string, init?: RequestInit): Promise<T> {
 
 export const haeTyontekijat = () => kutsu<Tyontekija[]>("/tyontekijat");
 export const haeKohteet = () => kutsu<Kohde[]>("/kohteet");
+// Varaushaku: tämän päivän ja tulevat kohteet nimellä, osoitteella tai puhelinnumerolla.
+export const haeVarauksia = (q: string) => kutsu<Kohde[]>(`/haku?q=${encodeURIComponent(q)}`);
+// Peruu (poistaa) odottavan kohteen.
+export const peruKohde = (kohdeId: number) => kutsu<Kohde>(`/kohteet/${kohdeId}`, { method: "DELETE" });
 
 const json = (method: string, body: unknown): RequestInit => ({
   method,

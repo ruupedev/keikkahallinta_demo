@@ -315,10 +315,6 @@ h1 { font-size: 1.6rem; margin: 0; }
 }
 .kortti__rivi { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .kortti__aika { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.kortti__osoite { display: flex; flex-direction: column; gap: 2px; }
-.kortti__osoite span { color: var(--heikko); font-size: 0.9rem; }
-.kortti__lisat { justify-content: flex-start; flex-wrap: wrap; }
-.kesto { color: var(--heikko); font-size: 0.85rem; }
 
 /* Alaosa: tekijä */
 .kortti__tekija {
@@ -670,3 +666,92 @@ h1 { font-size: 1.6rem; margin: 0; }
 .aika--valittu { background: #2e8b47; border-color: #2e8b47; color: #fff; }
 .aika--valittu span { color: #e3f3e6; }
 .lisaa__napit { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+
+/* Varaushaku otsikossa: asiakas soittaa -> löydä varaus */
+.varaushaku { position: relative; flex: 1 1 320px; max-width: 460px; align-self: center; }
+.varaushaku__kentta {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 8px 12px;
+  border: 1px solid var(--reuna);
+  border-radius: 8px;
+  background: var(--pinta);
+}
+.varaushaku__kentta:focus { outline: 2px solid #1b4f91; outline-offset: 1px; }
+.varaushaku__tulokset {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max(100%, 520px);
+  max-height: 60vh;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  background: var(--pinta);
+  border: 1px solid var(--reuna);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+.varaushaku__tulos { display: grid; grid-template-columns: 150px 1fr; gap: 0 12px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
+.varaushaku__tulos--aktiivinen { background: #eef3fb; }
+.varaushaku__aika { font-variant-numeric: tabular-nums; }
+.varaushaku__tekija { grid-column: 2; font-size: 0.8rem; }
+.varaushaku__kohde .heikko { white-space: nowrap; }
+.varaushaku__tila { padding: 8px 12px; color: var(--heikko); font-size: 0.9rem; }
+@media (max-width: 640px) {
+  .otsikko { flex-wrap: wrap; }
+  .varaushaku { order: 3; flex-basis: 100%; max-width: none; }
+  .varaushaku__tulokset { width: 100%; }
+  .varaushaku__tulos { grid-template-columns: 1fr; }
+  .varaushaku__tekija { grid-column: 1; }
+}
+
+/* Peruutus kohdepaneelissa ja varausikkunassa */
+.peru { border-top: 1px solid var(--reuna); margin-top: 14px; padding-top: 10px; }
+.peru__avaa { color: #a3201c; }
+.peru__varmistus { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 8px; background: #fdecec; border: 1px solid #f1c3c0; }
+.peru__varmistus p { margin: 0; font-size: 0.9rem; }
+.varaus { width: min(560px, calc(100vw - 32px)); }
+
+/* Lisää kohde: aiemman asiakkaan haku */
+.osoitehaku { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.9rem; }
+.osoitehaku__tulos {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid var(--reuna);
+  border-radius: 6px;
+  background: var(--pinta);
+  cursor: pointer;
+}
+.osoitehaku__tulos:hover, .osoitehaku__tulos:focus-visible { border-color: #2e8b47; background: #f1f9f3; }
+.valittu-osoite { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 6px 0; padding: 8px 10px; border-radius: 6px; background: #f1f9f3; border: 1px solid #cfe6d5; font-size: 0.92rem; }
+
+/* Kohteen yhteinen otsake (kohdepaneeli, tulevan varauksen ikkuna) */
+.kotsake { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.kotsake__yla { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 0.85rem; }
+.kotsake__paiva { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.75rem; color: var(--heikko); }
+.kotsake__otsikko { margin: 0; font-size: 1.3rem; line-height: 1.25; }
+.kotsake__aika { font-variant-numeric: tabular-nums; color: #1b4f91; }
+.kotsake__tiedot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 0.9rem; }
+.merkki { font-size: 0.8rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #eef3fb; color: #1b4f91; white-space: nowrap; }
+.merkki--puuttuu { background: var(--varoitus-tausta); color: var(--varoitus); }
+
+/* Kohdepaneeli: tekijällinen kohde yhdessä sarakkeessa, kapeampana */
+.kpaneeli--kapea { width: min(600px, calc(100vw - 32px)); }
+.kpaneeli__sarakkeet--yksi { grid-template-columns: minmax(0, 1fr); }
+.varaus__huom { margin: 12px 0 0; }
+
+/* Alapalkki: peruutus aina ikkunan alareunassa */
+.tkortti .peru { margin-top: 14px; }
+
+/* Vaatii huomiota -kortti samaan kieleen kuin otsake */
+.kortti__osoite { font-size: 1.02rem; }
+.kortti__aika { color: #1b4f91; } /* sama sininen aika kuin ikkunoiden otsakkeessa */
+.kortti__tiedot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.88rem; color: var(--heikko); }
+.kortti__asiakas { font-size: 0.85rem; color: var(--heikko); margin-top: -4px; }

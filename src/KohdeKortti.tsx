@@ -39,15 +39,13 @@ export default function KohdeKortti({ kohde, tekija, nytMin, sopivia, onAvaa }: 
         <span className="kortti__aika">{aika}</span>
         {tila && <span className={`aikatila aikatila--${tila.savy}`}>{tila.teksti}</span>}
 
-        <div className="kortti__osoite">
-          <strong>{kohde.osoite}</strong>
-          <span>
-            {kohde.postinumero} {kohde.kaupunki}
-          </span>
-        </div>
+        <strong className="kortti__osoite">{kohde.osoite}</strong>
 
-        <div className="kortti__rivi kortti__lisat">
-          <span className="kesto">{kohde.kesto} min</span>
+        {/* Sama tietorivi kuin kohdepaneelin otsakkeessa */}
+        <div className="kortti__tiedot">
+          <span>
+            {kohde.kesto} min · {kohde.kaupunki}
+          </span>
           {kohde.lemmikit.length > 0 && (
             <ul className="lemmikit">
               {kohde.lemmikit.map((l) => (
@@ -56,6 +54,7 @@ export default function KohdeKortti({ kohde, tekija, nytMin, sopivia, onAvaa }: 
             </ul>
           )}
         </div>
+        {kohde.asiakas_nimi && <span className="kortti__asiakas">Asiakas: {kohde.asiakas_nimi}</span>}
       </div>
 
       <div className="kortti__tekija">
@@ -64,7 +63,7 @@ export default function KohdeKortti({ kohde, tekija, nytMin, sopivia, onAvaa }: 
             <strong className="tekija--puuttuu">{tekijaNimi}</strong>
             {kohde.uusi_aika_ehdotettu && (
               <span className="tagi tagi--uusi-aika">
-                Uusi aika ehdotettu {kohde.uusi_aika_ehdotettu.slice(11)}
+                Uutta aikaa ehdotettu klo {kohde.uusi_aika_ehdotettu.slice(11)}
               </span>
             )}
             {sopivia === undefined ? (

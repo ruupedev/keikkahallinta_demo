@@ -6,8 +6,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { loppuaika } from "./aika";
 import { arvioiSijaiset } from "./sijaiset";
-import { peitaPuhelin } from "./tekstiviesti";
+import KohdeOtsake from "./KohdeOtsake";
 import UudelleenajoitusOsio from "./UudelleenajoitusOsio";
+import { PeruKohde } from "./VarausIkkuna";
 import type { Kohde, Tyontekija } from "./types";
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
   onAseta: (tekijaId: number) => void;
   onAvaaTyontekija: (tekijaId: number) => void;
   onLahetetty: (kohde: Kohde, ilmoitus: string) => void;
+  onPeruttu: (kohde: Kohde) => void;
   onSulje: () => void;
 }
 
@@ -35,6 +37,7 @@ export default function KohdePaneeli({
   onAseta,
   onAvaaTyontekija,
   onLahetetty,
+  onPeruttu,
   onSulje,
 }: Props) {
   const dialogi = useRef<HTMLDialogElement>(null);
@@ -60,31 +63,25 @@ export default function KohdePaneeli({
   return (
     <dialog
       ref={dialogi}
-      className="tkortti kpaneeli"
+      className={`tkortti kpaneeli ${ilmanTekijaa ? "" : "kpaneeli--kapea"}`}
       onClose={onSulje}
       onClick={(e) => e.target === dialogi.current && sulje()}
       aria-labelledby="kpaneeli-otsikko"
     >
       <div className="tkortti__sisalto">
         <header className="tkortti__otsikko">
-          <div>
-            <h2 id="kpaneeli-otsikko">
-              {kohde.kello}–{loppuaika(kohde.kello, kohde.kesto)} {kohde.osoite}
-            </h2>
-            <div className="tkortti__tiedot">
-              <span className={`status status--${kohdeStatus[kohde.status]}`}>{kohde.status}</span>
-              {ilmanTekijaa ? (
-                <span className="tekija--puuttuu">
-                  <strong>Ilman tekijää</strong>
+          <KohdeOtsake
+            kohde={kohde}
+            tekijaNimi={ilmanTekijaa ? null : (tekija?.nimi ?? "Tuntematon")}
+            otsikkoId="kpaneeli-otsikko"
+            lisa={
+              kohde.uusi_aika_ehdotettu && (
+                <span className="tagi tagi--uusi-aika">
+                  Uutta aikaa ehdotettu klo {kohde.uusi_aika_ehdotettu.slice(11)}, odottaa vastausta
                 </span>
-              ) : (
-                <span>Tekijä: {tekija?.nimi ?? "Tuntematon"}</span>
-              )}
-              {kohde.uusi_aika_ehdotettu && (
-                <span className="tagi tagi--uusi-aika">Uusi aika ehdotettu {kohde.uusi_aika_ehdotettu.slice(11)}</span>
-              )}
-            </div>
-          </div>
+              )
+            }
+          />
           <button type="button" className="tkortti__sulje" onClick={sulje} aria-label="Sulje">
             ✕
           </button>
@@ -98,7 +95,7 @@ export default function KohdePaneeli({
           </div>
         )}
 
-        <div className="kpaneeli__sarakkeet">
+        <div className={`kpaneeli__sarakkeet ${ilmanTekijaa ? "" : "kpaneeli__sarakkeet--yksi"}`}>
           {/* Vasen: sopivat tekijät tai nykyinen tekijä */}
           <section className="kpaneeli__vasen">
             {ilmanTekijaa ? (
@@ -195,7 +192,7 @@ export default function KohdePaneeli({
               </>
             ) : (
               <>
-                <h3>Tekijä</h3>
+                <h3>Tekijän päivä</h3>
                 {tekija ? (
                   <div className="kpaneeli__tekija">
                     <div className="tyontekija__rivi">
@@ -243,41 +240,32 @@ export default function KohdePaneeli({
             )}
           </section>
 
-          {/* Oikea: kohteen tiedot ja uudelleenajoitus */}
-          <section className="kpaneeli__oikea">
-            <h3>Kohteen tiedot</h3>
-            {/* Aika ja katuosoite näkyvät jo otsikossa. */}
-            <dl className="tiedot">
-              <dt>Osoite</dt>
-              <dd>
-                {kohde.osoite}, {kohde.postinumero} {kohde.kaupunki}
-              </dd>
-              <dt>Lemmikit</dt>
-              <dd>{kohde.lemmikit.length > 0 ? kohde.lemmikit.join(", ") : "Ei lemmikkejä"}</dd>
-              <dt>Asiakas</dt>
-              <dd>
-                {kohde.asiakas_nimi ?? "Tuntematon"}
-                {kohde.asiakas_puhelin && <span className="heikko"> · {peitaPuhelin(kohde.asiakas_puhelin)}</span>}
-              </dd>
-            </dl>
-
-            {ilmanTekijaa && (
-              <div className="kpaneeli__uudelleen">
-                <h3>Uudelleenajoitus</h3>
-                {uudelleenAuki ? (
-                  <UudelleenajoitusOsio kohde={kohde} onLahetetty={onLahetetty} />
-                ) : (
-                  <>
-                    <p className="heikko">Ehdota asiakkaalle uutta aikaa tekstiviestillä.</p>
-                    <button type="button" className="nappi nappi--toissijainen" onClick={() => setUudelleenAuki(true)}>
-                      Uudelleenajoita…
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </section>
+          {/* Oikea: uudelleenajoitus (vain kohteelle ilman tekijää). Kohteen tiedot ovat otsakkeessa. */}
+          {ilmanTekijaa && (
+            <section className="kpaneeli__oikea">
+              <h3>Uudelleenajoitus</h3>
+              {uudelleenAuki ? (
+                <UudelleenajoitusOsio kohde={kohde} onLahetetty={onLahetetty} />
+              ) : (
+                <>
+                  <p className="heikko">Jos sopivaa tekijää ei saada, ehdota asiakkaalle uutta aikaa tekstiviestillä.</p>
+                  <button type="button" className="nappi nappi--toissijainen" onClick={() => setUudelleenAuki(true)}>
+                    Uudelleenajoita…
+                  </button>
+                </>
+              )}
+            </section>
+          )}
         </div>
+
+        {/* Alapalkki: peruutus aina samassa paikassa (myös tulevan varauksen ikkunassa). */}
+        <PeruKohde
+          kohde={kohde}
+          onPeruttu={(k) => {
+            sulje();
+            onPeruttu(k);
+          }}
+        />
       </div>
     </dialog>
   );

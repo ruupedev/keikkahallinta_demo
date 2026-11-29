@@ -3,13 +3,16 @@
 // Työntekijän klikkaus avaa työntekijäkortin (työajat, poissaolot).
 
 import { useCallback, useEffect, useState } from "react";
-import { DEMO_KELLO, nytMinuutteina, vaatiiHuomiota } from "./aika";
+import { DEMO_KELLO, nytMinuutteina, tanaanPvm, vaatiiHuomiota } from "./aika";
 import { ApiVirhe, asetaTekija, haeKohteet, haeTyontekijat, nollaaDemo } from "./api";
 import KohdeKortti from "./KohdeKortti";
 import KohdeRivi from "./KohdeRivi";
 import KohdePaneeli from "./KohdePaneeli";
 import KokeileOhje, { muistaOhjeSuljettu, ohjeSuljettu } from "./KokeileOhje";
 import { arvioiSijaiset } from "./sijaiset";
+import { lyhytPvm } from "./tekstiviesti";
+import VarausHaku from "./VarausHaku";
+import VarausIkkuna from "./VarausIkkuna";
 import LisaaKohde from "./LisaaKohde";
 import TyontekijaKortti from "./TyontekijaKortti";
 import TyontekijaLista from "./TyontekijaLista";
@@ -48,6 +51,7 @@ export default function App() {
   const [avoinKohdeId, setAvoinKohdeId] = useState<number | null>(null);
   const avoinKohde = kohteet.find((k) => k.id === avoinKohdeId) ?? null;
   const [avoinTyontekijaId, setAvoinTyontekijaId] = useState<number | null>(null);
+  const [avoinVaraus, setAvoinVaraus] = useState<Kohde | null>(null); // tulevan päivän varaus haulla
   const avoinTyontekija = tyontekijat.find((t) => t.id === avoinTyontekijaId) ?? null;
 
   const avaaKohde = (id: number) => {
@@ -117,6 +121,20 @@ export default function App() {
     }
   }
 
+  // Hakutulos: tämän päivän kohde kohdepaneeliin, tulevan päivän varaus omaan ikkunaansa.
+  const valitseHaulla = (k: Kohde) => {
+    if (k.pvm === tanaanPvm()) avaaKohde(k.id);
+    else setAvoinVaraus(k);
+  };
+
+  async function kohdePeruttu(k: Kohde) {
+    setAvoinKohdeId(null);
+    setAvoinVaraus(null);
+    await lataaData().catch(() => {});
+    const paiva = k.pvm === tanaanPvm() ? "tänään" : lyhytPvm(k.pvm);
+    setIlmoitus(`Kohde peruttu: ${paiva} klo ${k.kello} ${k.osoite}${k.asiakas_nimi ? ` (${k.asiakas_nimi})` : ""}`);
+  }
+
   const tekija = (id: number | null) =>
     id === null ? undefined : tyontekijat.find((t) => t.id === id);
 
@@ -137,6 +155,7 @@ export default function App() {
             )}
           </p>
         </div>
+        {!lataa && !virhe && <VarausHaku tyontekijat={tyontekijat} onValitse={valitseHaulla} />}
         <div className="otsikko__napit">
           <button type="button" className="nappi" onClick={() => setLisaaAuki(true)} disabled={lataa || !!virhe}>
             + Lisää kohde
@@ -265,6 +284,7 @@ export default function App() {
           virhe={asetusVirhe}
           onAseta={asetaTekijaksi}
           onAvaaTyontekija={setAvoinTyontekijaId}
+          onPeruttu={kohdePeruttu}
           onLahetetty={(paivitetty, viesti) => {
             setKohteet((nyt) => nyt.map((k) => (k.id === paivitetty.id ? paivitetty : k)));
             setIlmoitus(viesti);
@@ -273,6 +293,15 @@ export default function App() {
             setAvoinKohdeId(null);
             setAsetusVirhe(null);
           }}
+        />
+      )}
+      {avoinVaraus && (
+        <VarausIkkuna
+          key={avoinVaraus.id}
+          kohde={avoinVaraus}
+          tyontekijat={tyontekijat}
+          onPeruttu={kohdePeruttu}
+          onSulje={() => setAvoinVaraus(null)}
         />
       )}
       {avoinTyontekija && (

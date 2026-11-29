@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiVirhe, haeOsoitteet, haeVapaatAjat, lisaaKohde, type Osoite } from "./api";
 import { loppuaika, pvmFi, tanaanPvm } from "./aika";
 import { lyhytPvm, peitaPuhelin } from "./tekstiviesti";
+import { osuuHakuun } from "./haku";
 import type { Elain, Kohde, Tyontekija } from "./types";
 
 interface Props {
@@ -28,6 +29,7 @@ export default function LisaaKohde({ tyontekijat, onSulje, onLisatty }: Props) {
   const [osoitteet, setOsoitteet] = useState<Osoite[]>([]);
   const [tapa, setTapa] = useState<"vanha" | "uusi">("vanha");
   const [valittuOsoite, setValittuOsoite] = useState("");
+  const [osoiteHaku, setOsoiteHaku] = useState(""); // aiemman asiakkaan haku
   const [kentat, setKentat] = useState(tyhjaOsoite);
   const [lemmikit, setLemmikit] = useState<Elain[]>([]);
 
@@ -101,8 +103,13 @@ export default function LisaaKohde({ tyontekijat, onSulje, onLisatty }: Props) {
     setLemmikit(o.lemmikit);
   }
 
+  // Aiemmat asiakkaat hakusanalla (sama sääntö kuin varaushaussa, src/haku.ts).
+  const OSUMIA_NAKYY = 4;
+  const osumat = osoiteHaku.trim().length >= 2 ? osoitteet.filter((o) => osuuHakuun(o, osoiteHaku)) : [];
+
   function vaihdaTapa(uusi: "vanha" | "uusi") {
     setTapa(uusi);
+    setOsoiteHaku("");
     setValittuOsoite("");
     setKentat(tyhjaOsoite);
     setLemmikit([]);
@@ -200,25 +207,70 @@ export default function LisaaKohde({ tyontekijat, onSulje, onLisatty }: Props) {
           </div>
 
           {tapa === "vanha" ? (
-            <>
-              <label className="lomake__kentta">
-                Osoite
-                <select value={valittuOsoite} onChange={(e) => valitseOsoite(e.target.value)}>
-                  <option value="">Valitse…</option>
-                  {osoitteet.map((o) => (
-                    <option key={avainOsoitteelle(o)} value={avainOsoitteelle(o)}>
-                      {o.osoite}, {o.kaupunki} ({o.asiakas_nimi ?? "ei asiakasta"})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {valittuOsoite && (
-                <p className="heikko">
-                  {kentat.postinumero} {kentat.kaupunki} · Asiakas: {kentat.asiakas_nimi}
-                  {kentat.asiakas_puhelin && ` · ${peitaPuhelin(kentat.asiakas_puhelin)}`}
-                </p>
-              )}
-            </>
+            valittuOsoite ? (
+              <p className="valittu-osoite">
+                <span>
+                  <strong>{kentat.asiakas_nimi}</strong> · {kentat.osoite}, {kentat.postinumero} {kentat.kaupunki}
+                  {kentat.asiakas_puhelin && <span className="heikko"> · {peitaPuhelin(kentat.asiakas_puhelin)}</span>}
+                </span>
+                <button
+                  type="button"
+                  className="linkkinappi"
+                  onClick={() => {
+                    valitseOsoite("");
+                    setOsoiteHaku("");
+                  }}
+                >
+                  Vaihda
+                </button>
+              </p>
+            ) : (
+              <>
+                <label className="lomake__kentta">
+                  Hae aiempi asiakas
+                  <input
+                    type="search"
+                    autoFocus
+                    placeholder="Nimi, osoite tai puhelinnumero"
+                    value={osoiteHaku}
+                    onChange={(e) => setOsoiteHaku(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && osumat.length > 0) {
+                        e.preventDefault();
+                        valitseOsoite(avainOsoitteelle(osumat[0]));
+                      }
+                    }}
+                  />
+                </label>
+                {osoiteHaku.trim().length >= 2 && (
+                  <ul className="osoitehaku">
+                    {osumat.slice(0, OSUMIA_NAKYY).map((o) => (
+                      <li key={avainOsoitteelle(o)}>
+                        <button
+                          type="button"
+                          className="osoitehaku__tulos"
+                          onClick={() => valitseOsoite(avainOsoitteelle(o))}
+                        >
+                          <strong>{o.asiakas_nimi ?? "Ei asiakasta"}</strong> · {o.osoite}, {o.kaupunki}
+                          {o.asiakas_puhelin && <span className="heikko"> · {peitaPuhelin(o.asiakas_puhelin)}</span>}
+                        </button>
+                      </li>
+                    ))}
+                    {osumat.length > OSUMIA_NAKYY && (
+                      <li className="heikko">+{osumat.length - OSUMIA_NAKYY} muuta, tarkenna hakua</li>
+                    )}
+                    {osumat.length === 0 && (
+                      <li className="heikko">
+                        Ei osumia.{" "}
+                        <button type="button" className="linkkinappi" onClick={() => vaihdaTapa("uusi")}>
+                          Lisää uutena asiakkaana
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                )}
+              </>
+            )
           ) : (
             <div className="lomake">
               {kentta("osoite", "Katuosoite", { placeholder: "esim. Esimerkkikatu 1 A 2", maxLength: 100 })}

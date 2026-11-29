@@ -10,6 +10,7 @@ import { DEMODATA_SQL } from "../lib/demodata";
 import { arvioiTyontekija } from "../../src/sijaiset";
 import { uudelleenajoitusViesti } from "../../src/tekstiviesti";
 import { nytMinuutteina } from "../../src/aika";
+import { osuuHakuun } from "../../src/haku";
 import { ehdotaAjat, vapaatAjat, type PaivanTilanne } from "../../src/aikaehdotukset";
 import type { AikaEhdotus, Kohde, Tyoaika, Tyontekija } from "../../src/types";
 
@@ -160,6 +161,48 @@ api.get("/kohteet", async (_req, res) => {
     `SELECT ${KOHDE_KENTAT} FROM kohteet WHERE pvm = ${TANAAN} ORDER BY kello, id`,
   );
   res.json(rows);
+});
+
+// Varaushaku, kun asiakas soittaa: tämän päivän ja tulevat kohteet asiakkaan nimellä,
+// osoitteella, postinumerolla tai puhelinnumerolla (missä tahansa kirjoitusasussa).
+// Sama hakusääntö kuin käyttöliittymässä (src/haku.ts). ?q=...
+const HAKUTULOKSIA = 20;
+api.get("/haku", async (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  if (q.length < 2 || q.length > 100) {
+    res.json([]);
+    return;
+  }
+  await varmistaPaivanData();
+  const { rows } = await pool().query(
+    `SELECT ${KOHDE_KENTAT} FROM kohteet WHERE pvm >= ${TANAAN} ORDER BY pvm, kello, id`,
+  );
+  res.json((rows as Kohde[]).filter((k) => osuuHakuun(k, q)).slice(0, HAKUTULOKSIA));
+});
+
+// Peruu (poistaa) kohteen, kun asiakas peruu ajan. Tekijä vapautuu, ja kohteen
+// viestit poistuvat mukana (ON DELETE CASCADE). Vain odottavan, ei menneen kohteen.
+api.delete("/kohteet/:id", async (req, res) => {
+  const kohdeId = Number(req.params.id);
+  if (!onId(kohdeId)) {
+    res.status(400).json({ virhe: "Virheellinen kohde" });
+    return;
+  }
+  await transaktio(res, async (q) => {
+    const kohde: (Kohde & { mennyt: boolean }) | undefined = (
+      await q.query(`SELECT ${KOHDE_KENTAT}, pvm < ${TANAAN} AS mennyt FROM kohteet WHERE id = $1 FOR UPDATE`, [
+        kohdeId,
+      ])
+    ).rows[0];
+    if (!kohde) return keskeyta(404, { virhe: "Kohdetta ei löydy. Se on ehkä jo peruttu." });
+    if (kohde.mennyt) return keskeyta(409, { virhe: "Mennyttä kohdetta ei voi perua" });
+    if (kohde.status !== "Odottaa") {
+      return keskeyta(409, { virhe: `Kohde on jo ${kohde.status === "Valmis" ? "valmis" : "käynnissä"}, sitä ei voi perua` });
+    }
+    await q.query(`DELETE FROM kohteet WHERE id = $1`, [kohdeId]);
+    const { mennyt: _, ...peruttu } = kohde;
+    return peruttu as Kohde;
+  });
 });
 
 // Asettaa tekijän kohteelle, jolla ei ole tekijää. Body: { tekija_id }.
