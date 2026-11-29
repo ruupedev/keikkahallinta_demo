@@ -3,6 +3,7 @@
 // Työntekijän klikkaus avaa työntekijäkortin (työajat, poissaolot).
 
 import { useCallback, useEffect, useState } from "react";
+import { DEMO_KELLO, nytMinuutteina } from "./aika";
 import { ApiVirhe, asetaTekija, haeKohteet, haeTyontekijat, nollaaDemo } from "./api";
 import KohdeKortti from "./KohdeKortti";
 import KohdePaneeli from "./KohdePaneeli";
@@ -33,6 +34,8 @@ export default function App() {
   const [ilmoitus, setIlmoitus] = useState<string | null>(null);
   const [nollaaKaynnissa, setNollaaKaynnissa] = useState(false);
   const [lisaaAuki, setLisaaAuki] = useState(false);
+  // Kortit näyttävät aikasuhteen nykyhetkeen ("alkaa 20 min päästä"). Demossa kello on kiinteä.
+  const nytMin = nytMinuutteina();
 
   const [avoinKohdeId, setAvoinKohdeId] = useState<number | null>(null);
   const avoinKohde = kohteet.find((k) => k.id === avoinKohdeId) ?? null;
@@ -114,7 +117,9 @@ export default function App() {
       <header className="otsikko">
         <div>
           <h1>Päivän kohteet</h1>
-          <p className="otsikko__pvm">{paivaTanaan()}</p>
+          <p className="otsikko__pvm">
+            {paivaTanaan()} · klo {DEMO_KELLO.replace(/^0/, "")} <span className="otsikko__demokello">(demon kello)</span>
+          </p>
         </div>
         <div className="otsikko__napit">
           <button type="button" className="nappi" onClick={() => setLisaaAuki(true)} disabled={lataa || !!virhe}>
@@ -150,12 +155,13 @@ export default function App() {
                   {ryhma.length === 0 ? (
                     <p className="ryhma__tyhja">Ei kohteita.</p>
                   ) : (
-                    <div className="kortit">
+                    <div className={status === "Valmis" ? "kortit kortit--valmiit" : "kortit"}>
                       {ryhma.map((k) => (
                         <KohdeKortti
                           key={k.id}
                           kohde={k}
                           tekija={tekija(k.tekija_id)}
+                          nytMin={nytMin}
                           onAvaa={() => avaaKohde(k.id)}
                         />
                       ))}

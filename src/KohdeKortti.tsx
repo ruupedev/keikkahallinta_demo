@@ -1,11 +1,13 @@
 // Kohdekortti: yläosa kertoo kohteesta, alaosa tekijästä. Klikkaus avaa kohdepaneelin.
+// Valmis kohde näytetään tiiviinä yhden rivin korttina, koska siihen ei enää tarvitse tarttua.
 
-import { loppuaika } from "./aika";
+import { aikaTila, loppuaika, tanaanPvm } from "./aika";
 import type { Kohde, Tyontekija } from "./types";
 
 interface Props {
   kohde: Kohde;
   tekija: Tyontekija | undefined;
+  nytMin: number; // kellonaika nyt minuutteina (Suomen aika)
   onAvaa: () => void;
 }
 
@@ -15,30 +17,45 @@ const statusLuokka = {
   Valmis: "valmis",
 } as const;
 
-export default function KohdeKortti({ kohde, tekija, onAvaa }: Props) {
+export default function KohdeKortti({ kohde, tekija, nytMin, onAvaa }: Props) {
   const ilmanTekijaa = kohde.tekija_id === null;
+  const valmis = kohde.status === "Valmis";
+  const aika = `${kohde.kello}–${loppuaika(kohde.kello, kohde.kesto)}`;
+  const tekijaNimi = ilmanTekijaa ? "Ilman tekijää" : (tekija?.nimi ?? "Tuntematon");
+  // Aikasuhde vain tämän päivän kohteille.
+  const tila = kohde.pvm === tanaanPvm() ? aikaTila(kohde, nytMin) : null;
+
+  const yhteiset = {
+    role: "button",
+    tabIndex: 0,
+    "aria-label": `${kohde.kello} ${kohde.osoite}: avaa kohde`,
+    onClick: onAvaa,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onAvaa();
+      }
+    },
+  };
+
+  if (valmis) {
+    return (
+      <article className="kortti kortti--valittava kortti--valmis" {...yhteiset}>
+        <span className="kortti__aika">{aika}</span>
+        <span className="kortti__valmis-osoite">{kohde.osoite}</span>
+        <span className="kortti__valmis-tekija">{tekijaNimi}</span>
+      </article>
+    );
+  }
 
   return (
-    <article
-      className={`kortti kortti--valittava ${ilmanTekijaa ? "kortti--ilman" : ""}`}
-      role="button"
-      tabIndex={0}
-      aria-label={`${kohde.kello} ${kohde.osoite}: avaa kohde`}
-      onClick={onAvaa}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onAvaa();
-        }
-      }}
-    >
+    <article className={`kortti kortti--valittava ${ilmanTekijaa ? "kortti--ilman" : ""}`} {...yhteiset}>
       <div className="kortti__kohde">
         <div className="kortti__rivi">
-          <span className="kortti__aika">
-            {kohde.kello}–{loppuaika(kohde.kello, kohde.kesto)}
-          </span>
+          <span className="kortti__aika">{aika}</span>
           <span className={`status status--${statusLuokka[kohde.status]}`}>{kohde.status}</span>
         </div>
+        {tila && <span className={`aikatila aikatila--${tila.savy}`}>{tila.teksti}</span>}
 
         <div className="kortti__osoite">
           <strong>{kohde.osoite}</strong>
@@ -60,10 +77,9 @@ export default function KohdeKortti({ kohde, tekija, onAvaa }: Props) {
       </div>
 
       <div className="kortti__tekija">
-        <span className="kortti__otsake">Tekijä</span>
         {ilmanTekijaa ? (
           <>
-            <strong className="tekija--puuttuu">Ilman tekijää</strong>
+            <strong className="tekija--puuttuu">{tekijaNimi}</strong>
             {kohde.uusi_aika_ehdotettu && (
               <span className="tagi tagi--uusi-aika">
                 Uusi aika ehdotettu {kohde.uusi_aika_ehdotettu.slice(11)}
@@ -72,7 +88,7 @@ export default function KohdeKortti({ kohde, tekija, onAvaa }: Props) {
             <span className="kortti__vihje">Avaa nähdäksesi sopivat tekijät</span>
           </>
         ) : (
-          <strong>{tekija?.nimi ?? "Tuntematon"}</strong>
+          <strong>{tekijaNimi}</strong>
         )}
       </div>
     </article>

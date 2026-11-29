@@ -29,3 +29,47 @@ export const VIIKONPAIVAT = ["Ma", "Ti", "Ke", "To", "Pe", "La", "Su"]; // indek
 export function loppuaika(kello: string, kesto: number): string {
   return kelloksi(minuuteiksi(kello) + kesto);
 }
+
+// Demon kello. Esimerkkidatan statukset (Valmis / Käynnissä / Odottaa) on kirjoitettu
+// kiinteästi aamuun, eivätkä ne etene itsestään. Siksi demossa kello on aina 08:15,
+// jotta näkymä on johdonmukainen kellonajasta riippumatta. Käyttävät sekä kortit
+// että backend (uudelleenajoitus, vapaat ajat, menneen ajan tarkistus).
+export const DEMO_KELLO = "08:15";
+
+// Kellonaika "nyt" minuutteina vuorokauden alusta (demon kello).
+export function nytMinuutteina(): number {
+  return minuuteiksi(DEMO_KELLO);
+}
+
+// 20 -> "20 min", 60 -> "1 h", 135 -> "2 h 15 min"
+export function kestoTekstiksi(minuutit: number): string {
+  if (minuutit < 60) return `${minuutit} min`;
+  const h = Math.floor(minuutit / 60);
+  const m = minuutit % 60;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+export type AikaSavy = "tavallinen" | "pian" | "myohassa";
+
+// Kohteen suhde nykyhetkeen kortilla: milloin alkaa, onko myöhässä, paljonko on jäljellä.
+// Palauttaa null, kun sanottavaa ei ole (valmis kohde).
+export function aikaTila(
+  kohde: { status: string; kello: string; kesto: number },
+  nytMin: number,
+): { teksti: string; savy: AikaSavy } | null {
+  const alku = minuuteiksi(kohde.kello);
+  const loppu = alku + kohde.kesto;
+
+  if (kohde.status === "Odottaa") {
+    const ero = alku - nytMin;
+    if (ero < 0) return { teksti: `Myöhässä ${kestoTekstiksi(-ero)}`, savy: "myohassa" };
+    if (ero === 0) return { teksti: "Alkaa nyt", savy: "pian" };
+    return { teksti: `Alkaa ${kestoTekstiksi(ero)} päästä`, savy: ero <= 60 ? "pian" : "tavallinen" };
+  }
+  if (kohde.status === "Käynnissä") {
+    const jaljella = loppu - nytMin;
+    if (jaljella < 0) return { teksti: `Venynyt ${kestoTekstiksi(-jaljella)}`, savy: "myohassa" };
+    return { teksti: `${kestoTekstiksi(jaljella)} jäljellä`, savy: "tavallinen" };
+  }
+  return null;
+}

@@ -9,6 +9,7 @@ import { getDatabase, type DatabaseConnection } from "@netlify/database";
 import { DEMODATA_SQL } from "../lib/demodata";
 import { arvioiTyontekija } from "../../src/sijaiset";
 import { uudelleenajoitusViesti } from "../../src/tekstiviesti";
+import { nytMinuutteina } from "../../src/aika";
 import { ehdotaAjat, vapaatAjat, type PaivanTilanne } from "../../src/aikaehdotukset";
 import type { AikaEhdotus, Kohde, Tyoaika, Tyontekija } from "../../src/types";
 
@@ -307,14 +308,11 @@ async function haeVapaaKohde(q: Kysely, id: number): Promise<Kohde> {
   return kohde;
 }
 
-// Nykyhetki Suomen ajassa: päivä ja minuutit keskiyöstä.
+// Nykyhetki: tämä päivä Suomen ajassa ja demon kello (src/aika.ts, DEMO_KELLO)
+// minuutteina keskiyöstä.
 async function nykyhetki(q: Kysely): Promise<{ pvm: string; minuutit: number }> {
-  const r = (
-    await q.query(`SELECT to_char(${TANAAN}, 'YYYY-MM-DD') AS pvm,
-                          EXTRACT(HOUR FROM now() AT TIME ZONE 'Europe/Helsinki') * 60
-                        + EXTRACT(MINUTE FROM now() AT TIME ZONE 'Europe/Helsinki') AS minuutit`)
-  ).rows[0];
-  return { pvm: r.pvm, minuutit: Number(r.minuutit) };
+  const r = (await q.query(`SELECT to_char(${TANAAN}, 'YYYY-MM-DD') AS pvm`)).rows[0];
+  return { pvm: r.pvm, minuutit: nytMinuutteina() };
 }
 
 async function paivanTilanne(q: Kysely, pvm: string): Promise<PaivanTilanne> {

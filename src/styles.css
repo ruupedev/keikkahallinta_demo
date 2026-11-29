@@ -109,6 +109,7 @@ h1 { font-size: 1.6rem; margin: 0; }
 .nappi--toissijainen { background: var(--pinta); color: #1b4f91; }
 .nappi--toissijainen:hover:not(:disabled) { background: #eef3fb; }
 .otsikko__pvm { margin: 2px 0 0; color: var(--heikko); font-size: 1rem; }
+.otsikko__demokello { font-size: 0.85rem; }
 .virhe { color: #b00020; }
 
 /* Ilmoitukset sivun yläosassa */
@@ -181,13 +182,26 @@ h1 { font-size: 1.6rem; margin: 0; }
   flex-direction: column;
   gap: 2px;
 }
-.kortti__otsake {
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+
+/* Aikasuhde nykyhetkeen kellonajan alla */
+.aikatila { margin-top: -6px; font-size: 0.85rem; font-weight: 600; }
+.aikatila--tavallinen { color: var(--heikko); }
+.aikatila--pian { color: #1b4f91; }
+.aikatila--myohassa { color: #a3201c; }
+
+/* Valmiit: tiivis yhden rivin kortti, haaleampi pohja */
+.kortit--valmiit { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+.kortti--valmis {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 14px;
+  background: #f8f8f5;
   color: var(--heikko);
 }
+.kortti--valmis .kortti__aika { font-size: 0.9rem; font-weight: 600; }
+.kortti__valmis-osoite { flex: 1; min-width: 0; color: #1d1d1f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kortti__valmis-tekija { font-size: 0.85rem; white-space: nowrap; }
 .tekija--puuttuu { color: var(--varoitus); }
 
 /* Ilman tekijää: korostetaan alaosa */

@@ -113,6 +113,7 @@ npm test      # sääntöjen yksikkötestit
 
 ## Kesken / rajaukset
 
+- Demon kello on kiinteä 8:15 (`DEMO_KELLO` tiedostossa `src/aika.ts`). Esimerkkidatan statukset eivät etene itsestään, joten oikealla kellolla näkymä olisi iltapäivällä ristiriitainen ("Käynnissä, venynyt 4 h"). Kello vaikuttaa korttien aikatietoon, uudelleenajoituksen ehdotuksiin ja siihen, mille ajoille kohteen voi lisätä.
 - Kohteen statusta (Odottaa → Käynnissä → Valmis) ei voi vielä vaihtaa käyttöliittymästä.
 - Tekijää ei voi vaihtaa kohteelle, jolla on jo tekijä. Asettaminen onnistuu vain kohteelle ilman tekijää.
 - Asiakkaan vastausta uudelleenajoitusviestiin ei käsitellä (esim. "asiakas valitsi ajan 2").
