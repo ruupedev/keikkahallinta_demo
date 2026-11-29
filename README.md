@@ -2,29 +2,38 @@
 
 Selaimessa toimiva minidemo siivousyrityksen työnjohtajalle: päivän kohteet, tekijät ja poikkeustilanteet yhdessä näkymässä. Kaikki nimet, osoitteet ja puhelinnumerot ovat keksittyjä, eikä demo ole yhteydessä mihinkään oikeaan järjestelmään.
 
-**Demo:** _(Netlify-osoite)_
+**Demo:** https://kotovademo.netlify.app (ei tunnuksia)
 
 ## Mitä demossa voi tehdä
 
 **Päivänäkymä**
-- Ylhäällä **Kokeile näin** -ohje: demon pääpolku kolmessa vaiheessa. Sulkeminen muistetaan selaimeen, ja otsikon *Näytä ohje* tuo sen takaisin.
-- Ylimpänä **Vaatii huomiota**: odottavat kohteet ilman tekijää tai myöhässä. Kortti kertoo, montako tekijää sopisi, tai ettei ketään sovi (silloin uudelleenajoitus).
-- Muut kohteet kortteina statuksen mukaan: Odottaa, Käynnissä, Valmis. Kortilla näkyy, milloin kohde alkaa tai paljonko on jäljellä.
-- Oikealla työntekijät: status, päivän työaika ja keikat aikajärjestyksessä.
+- Otsikossa päivä ja demon kello (kiinteä 8:15, ks. [Kesken / rajaukset](#kesken--rajaukset)).
+- **Kokeile näin** -ohje: demon pääpolku kolmessa vaiheessa. Sulkeminen muistetaan selaimeen, ja otsikon *Näytä ohje* tuo sen takaisin.
+- **Vaatii huomiota** ylimpänä: odottavat kohteet ilman tekijää tai myöhässä. Kortti kertoo, montako tekijää sopisi, tai ettei ketään sovi (silloin seuraava askel on uudelleenajoitus). Kun kaikki on hoidettu, ryhmä kertoo sen.
+- Muut kohteet ryhmiteltyinä: **Odottaa**, **Käynnissä**, **Valmis**. Kortilla näkyy aikatieto vain, kun siitä on hyötyä: "Alkaa 15 min päästä" (alle tunti), "Myöhässä", tai käynnissä olevalla "1 h 45 min jäljellä". Valmiit näkyvät tiiviinä yhden rivin kortteina.
+- Työntekijät: status, päivän työaika, allergiat ja keikat aikajärjestyksessä.
 - **Nollaa demo** palauttaa esimerkkidatan alkutilaan.
 
 **Kohdepaneeli** (klikkaa kohdekorttia)
-- Kohteen tiedot: aika, osoite, lemmikit ja asiakas.
-- Kohde ilman tekijää: sopivat tekijät maalattuina. Vihreää klikkaamalla hänet asetetaan tekijäksi. Muut näkyvät himmennettyinä syineen.
+- Kohteen tiedot: osoite, lemmikit ja asiakas (puhelinnumero peitettynä).
+- Kohde ilman tekijää: tekijät ryhmiteltyinä
+  - **Voisi tehdä** (vihreä): klikkaus asettaa tekijäksi.
+  - **Vapaalla, voisi kysyä** (keltainen).
+  - Molemmissa **Avaa tiedot** avaa työntekijäkortin puhelinnumeroineen paneelin päälle. Kortin sulkeminen palaa samaan kohteeseen, joten soiton jälkeen tekijän voi asettaa heti.
+  - **Ei voi tehdä**: yksi rivi per tekijä, syyt näkyvissä (esim. "Työaika 07:00–14:00", "Allergia: Koira", "Päällekkäin: 14:00–16:00 Demotie 20").
+- Kohde, jolla on tekijä: tekijän puhelin ja päivän keikat, linkki työntekijäkorttiin.
 - Uudelleenajoitus, jos sopivaa tekijää ei löydy (ks. alla).
 
 **Työntekijäkortti** (klikkaa työntekijää)
+- Päivän kohteet ja puhelinnumero.
+- Sairauspoissaolot: merkitseminen ja poistaminen (ks. Poikkeus 1).
 - Viikkorytmi: työaika jokaiselle viikonpäivälle. Päivä ilman työaikaa on vapaa.
-- Sairauspoissaolot: lisääminen kalenterista ja poistaminen.
 
 **Lisää kohde**
 - Osoite valitaan aiemmista tai lisätään uutena asiakastietoineen.
-- Päivälle ja kestolle näytetään vapaat ajat, joille löytyy sopiva tekijä, ja tekijä valitaan saman tien.
+- Päivälle ja kestolle näytetään vapaat ajat, joille löytyy sopiva tekijä (suluissa sopivien määrä), ja tekijä valitaan saman tien.
+
+Kaikki ikkunat mahtuvat tavalliselle läppärin näytölle (1366×768) ilman vieritystä.
 
 ## Sijaisen säännöt
 
@@ -34,29 +43,32 @@ Tekijä sopii kohteeseen, kun hän on:
 - ilman päällekkäistä vuoroa. Peräkkäiset vuorot (loppu 11:00, alku 11:00) eivät ole päällekkäisiä.
 - ilman allergiaa kohteen lemmikeille.
 
-Vapaalla olevat näytetään omana ryhmänään. Samat säännöt ovat käytössä kaikkialla: sijaisissa, uudelleenajoituksessa ja uuden kohteen ajoissa ([src/sijaiset.ts](src/sijaiset.ts)). Backend tarkistaa ne uudelleen ennen jokaista tallennusta, koska selaimen tieto voi olla vanhentunut.
+Vapaalla olevat näytetään omana ryhmänään. Samat säännöt ovat käytössä kaikkialla: kohdekortin sopivien määrässä, sijaisissa, uudelleenajoituksessa ja uuden kohteen ajoissa ([src/sijaiset.ts](src/sijaiset.ts)). Backend tarkistaa ne uudelleen ennen jokaista tallennusta, koska selaimen tieto voi olla vanhentunut.
 
 ## Poikkeus 1: työntekijä sairastuu
 
 1. Työntekijäkortista valitaan **Merkitse sairaaksi** ja ajanjakso.
 2. Kortti näyttää ensin, mitkä Odottaa-kohteet vapautuisivat.
-3. Vahvistuksen jälkeen kohteet jäävät ilman tekijää. Käynnissä- ja Valmis-kohteet pysyvät hänellä.
+3. Vahvistuksen jälkeen kohteet jäävät ilman tekijää ja nousevat **Vaatii huomiota** -ryhmään. Käynnissä- ja Valmis-kohteet pysyvät hänellä.
 4. Vapautuneelle kohteelle valitaan sijainen kohdepaneelista.
 
 ## Poikkeus 2: tekijää ei löydy
 
-- Kohdepaneelin **uudelleenajoitus** etsii seuraavilta 14 päivältä kolme aikaa, joille joku sopii. Kunkin päivän ajaksi valitaan se, joka on lähimpänä alkuperäistä kellonaikaa.
-- Asiakkaalle "lähetetään" tekstiviesti uusista ajoista. Demossa viesti tallennetaan vain viestilokiin.
+- Kohdekortissa lukee "Ei sopivaa tekijää", ja kohdepaneelin **uudelleenajoitus** on valmiiksi auki.
+- Uudelleenajoitus etsii seuraavilta 14 päivältä kolme aikaa, joille joku sopii. Kunkin päivän ajaksi valitaan se, joka on lähimpänä alkuperäistä kellonaikaa. Työnjohtaja näkee, kuka ajan tekisi.
+- Asiakkaalle "lähetetään" tekstiviesti valituista ajoista. Demossa viesti tallennetaan vain viestilokiin, ja kortille tulee merkintä ehdotuksesta.
 - Tietosuoja (GDPR):
   - Syyksi kerrotaan "henkilöstön äkillinen este". Työntekijän sairaus on terveystieto, eikä sitä tai nimeä kerrota.
-  - Viestissä on vain etunimi, päivä ja kellonaika. Osoite jätetään pois.
+  - Viestissä on vain asiakkaan etunimi, päivä ja kellonaika. Osoite jätetään pois.
   - Asiakkaan numero näytetään käyttöliittymässä peitettynä.
 
 ## Kokeile näin
 
-1. Avaa **Elli Esimerkin** kortti ja merkitse hänet sairaaksi tälle päivälle. Kolme kohdetta vapautuu.
-2. Avaa vapautunut kohde ja aseta vihreä sijainen. [netlify/lib/demodata.ts](netlify/lib/demodata.ts):n alussa on kuvattu, kenen pitäisi sopia mihinkin ja miksi.
-3. Avaa **Viimeistelykatu 7**. Kukaan ei sovi, joten kokeile uudelleenajoitusta.
+Sama ohje näkyy demon yläosassa.
+
+1. Avaa **Elli Esimerkin** kortti työntekijälistasta ja merkitse hänet sairaaksi tälle päivälle. Kolme kohdetta vapautuu.
+2. Vapautuneet kohteet nousevat **Vaatii huomiota** -ryhmään. Avaa kohde ja aseta vihreä sijainen. [netlify/lib/demodata.ts](netlify/lib/demodata.ts):n alussa on kuvattu, kenen pitäisi sopia mihinkin ja miksi.
+3. Avaa **Viimeistelykatu 7**. Kukaan ei sovi, joten ehdota asiakkaalle uutta aikaa.
 4. Lisää uusi kohde ja nollaa lopuksi demo.
 
 ## Tekniikka
@@ -72,6 +84,10 @@ Vapaalla olevat näytetään omana ryhmänään. Samat säännöt ovat käytöss
 | Kansio / tiedosto                                             | Sisältö                                                    |
 | ------------------------------------------------------------- | ---------------------------------------------------------- |
 | [src/](src/)                                                  | Käyttöliittymä sekä säännöt, joita backend myös käyttää    |
+| [src/sijaiset.ts](src/sijaiset.ts)                            | Sijaisen säännöt                                           |
+| [src/aikaehdotukset.ts](src/aikaehdotukset.ts)                | Uudelleenajoituksen ehdotukset ja vapaat ajat              |
+| [src/aika.ts](src/aika.ts)                                    | Demon kello, kortin aikatieto, "Vaatii huomiota" -sääntö   |
+| [src/tekstiviesti.ts](src/tekstiviesti.ts)                    | Asiakkaan tekstiviestin sisältö                            |
 | [netlify/functions/api.ts](netlify/functions/api.ts)          | REST-rajapinta (`/api/...`)                                |
 | [netlify/database/migrations/](netlify/database/migrations/)  | Tietokannan rakenne. Netlify ajaa migraatiot deployssa.    |
 | [netlify/lib/demodata.ts](netlify/lib/demodata.ts)            | Esimerkkidata                                              |
@@ -103,15 +119,15 @@ npm test      # sääntöjen yksikkötestit
 
 ## Miten testattiin
 
-- **Yksikkötestit** ([src/sijaiset.test.ts](src/sijaiset.test.ts), [src/aikaehdotukset.test.ts](src/aikaehdotukset.test.ts)):
-  - sijaisen säännöt ja reunatapaukset (peräkkäiset vuorot, työajan raja)
-  - koko sairastumisskenaario
-  - aikaehdotukset ja vapaat ajat
-  - tekstiviestin sisältö, myös se, ettei viestissä näy terveystietoa, nimeä eikä osoitetta
+- **Yksikkötestit** (29 kpl, `npm test`):
+  - [src/sijaiset.test.ts](src/sijaiset.test.ts): sijaisen säännöt ja reunatapaukset (peräkkäiset vuorot, työajan raja) sekä koko sairastumisskenaario
+  - [src/aikaehdotukset.test.ts](src/aikaehdotukset.test.ts): aikaehdotukset, vapaat ajat ja tekstiviestin sisältö, myös se, ettei viestissä näy terveystietoa, nimeä eikä osoitetta
+  - [src/aika.test.ts](src/aika.test.ts): kortin aikatieto (alkaa pian, myöhässä, jäljellä, tunnin raja) ja "Vaatii huomiota" -sääntö
 - **Backendin reitit** testattiin paikallista Postgresia vasten:
   - onnistuneet tallennukset ja virheelliset syötteet
   - vanhentuneet tiedot (esim. tekijä ehti varautua)
   - kaksi samanaikaista asetusta samalle tekijälle: vain toinen menee läpi
+- **Käyttöliittymä** tarkistettiin käsin ja kuvakaappauksin: päänäkymä ja kaikki ikkunat 1366×768- ja 1440×900-näytöillä (ei vieritystä), päänäkymä myös puhelimen leveydellä (390 px).
 
 ## Kesken / rajaukset
 
@@ -121,4 +137,5 @@ npm test      # sääntöjen yksikkötestit
 - Asiakkaan vastausta uudelleenajoitusviestiin ei käsitellä (esim. "asiakas valitsi ajan 2").
 - Esimerkkidata luodaan uudelleen joka päivä, joten tuleville päiville lisätyt kohteet häviävät päivän vaihtuessa.
 - Ei kirjautumista eikä käyttöoikeuksia. Kuka tahansa linkin saanut voi muokata demoa.
+- Puhelimella pisimpiä ikkunoita joutuu vierittämään.
 - Käyttöliittymällä ei ole automaattisia testejä.

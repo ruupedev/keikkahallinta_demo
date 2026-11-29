@@ -53,6 +53,7 @@ main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
   color: var(--heikko);
 }
 .allergia { color: var(--varoitus); }
+.tyontekija__avaa { margin-left: auto; }
 
 /* Sijaisarvio: työntekijöiden maalaus (kohdepaneelissa) */
 .linkkinappi {

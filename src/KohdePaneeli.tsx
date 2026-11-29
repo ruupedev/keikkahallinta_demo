@@ -158,6 +158,20 @@ export default function KohdePaneeli({
                               </span>
                             )}
                             <span>{tekijanKeikat(t.id).length} keikkaa tänään</span>
+                            {/* Sijaiselle yleensä soitetaan ensin. Kortti aukeaa paneelin päälle,
+                                ja sen sulkeminen palaa tähän kohteeseen. Klikkaus ja Enter eivät
+                                saa valua rivin "aseta tekijäksi" -toimintoon. */}
+                            <button
+                              type="button"
+                              className="linkkinappi tyontekija__avaa"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onAvaaTyontekija(t.id);
+                              }}
+                              onKeyDown={(e) => e.stopPropagation()}
+                            >
+                              Avaa tiedot
+                            </button>
                           </div>
                           {a.syyt.length > 0 && (
                             <ul className="syyt">
