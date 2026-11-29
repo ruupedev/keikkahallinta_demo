@@ -2,7 +2,30 @@
 
 Selaimessa toimiva minidemo siivousyrityksen työnjohtajalle: päivän kohteet, tekijät ja poikkeustilanteet yhdessä näkymässä. Esimerkkidatassa on 15 työntekijää ja 33 kohdetta. Kaikki nimet, osoitteet ja puhelinnumerot ovat keksittyjä, eikä demo ole yhteydessä mihinkään oikeaan järjestelmään.
 
-**Demo:** https://kotovademo.netlify.app (ei tunnuksia)
+**Demo:** https://kotovademo.netlify.app (ei tunnuksia). Aloita demon yläosan ohjeesta tai kohdasta [Kokeile näin](#kokeile-näin).
+
+## Tiivistelmä
+
+**Ongelma.** Kotisiivousyrityksen työnjohtajan aamu: siivooja ilmoittaa sairastuneensa, ja hänen päivän kohteilleen pitää löytää sijainen nopeasti. Sijaisen pitää olla töissä ja ehtiä (työaika, muut keikat ja siirtymä kohteesta toiseen), eikä hän saa olla allerginen asiakkaan lemmikeille. Jos ketään ei löydy, asiakkaalle ehdotetaan uutta aikaa. Samalla työnjohtaja vastaa asiakkaiden puheluihin: varauksen tarkistus, peruutus ja uusi varaus.
+
+**Työnkulku ja poikkeukset.**
+1. Työntekijä merkitään sairaaksi. Demo näyttää ensin, mitkä kohteet vapautuvat, ja vahvistuksen jälkeen ne nousevat **Vaatii huomiota** -ryhmään.
+2. Kohteelle näytetään sopivat tekijät puhelinnumeroineen ja syyt, miksi muut eivät sovi. Klikkaus asettaa sijaisen.
+3. Jos kukaan ei sovi, demo ehdottaa kolme uutta aikaa seuraavilta 14 päivältä ja muotoilee asiakkaalle tekstiviestin.
+
+**Tärkeimmät valinnat.**
+- **Säännöt yhdessä paikassa** ([src/sijaiset.ts](src/sijaiset.ts)), samat kaikkialla: sijaiset, uudelleenajoitus ja uuden kohteen ajat. Backend tarkistaa ne uudelleen tallennettaessa ja lukitsee rivit, jottei kaksi samanaikaista valintaa anna samalle tekijälle päällekkäisiä keikkoja.
+- **Syyt näkyviin, ei pelkkää lopputulosta.** Työnjohtaja näkee, miksi joku ei sovi, ja voi esimerkiksi soittaa vapaalla olevalle.
+- **Poikkeukset ensin.** Kortit on varattu huomiota vaativille kohteille, muut ovat tiiviinä listana.
+- **Tietosuoja.** Sairaus on terveystieto: asiakkaalle kerrotaan vain "henkilöstön äkillinen este", ei syytä eikä työntekijän nimeä. Asiakkaiden numerot näkyvät peitettyinä.
+- **Kiinteä demokello 8:15**, jotta demo näyttää johdonmukaiselta mihin aikaan tahansa avattuna.
+- **Tekniikka:** React ja TypeScript, Express Netlify Functionina, Postgres (Netlify Database). Paikallisesti ajettavissa ilman tunnuksia.
+
+**Testaus.** 46 yksikkötestiä säännöille (sijaiset, siirtymäaika, uudelleenajoitus, haku ja tekstiviestin tietosuoja). Backendin reitit testattiin paikallista Postgresia vasten (virheelliset syötteet, vanhentunut tieto, samanaikaiset tallennukset). Käyttöliittymä tarkistettiin käsin ja kuvakaappauksin läppärin ja puhelimen kokoisilla näytöillä. Tarkemmin: [Miten testattiin](#miten-testattiin).
+
+**Keskeneräistä.** Kotisiivouksen ydinasioista puuttuvat **toistuvat siivoukset** (esim. joka toinen viikko) ja **sama siivooja samalle asiakkaalle**. Ne olisivat seuraavat askeleet. Lisäksi kohteen statusta ei voi vaihtaa käyttöliittymästä, asiakkaan vastausta tekstiviestiin ei käsitellä, kirjautumista ei ole, eikä käyttöliittymällä ole automaattisia testejä. Kaikki rajaukset: [Kesken / rajaukset](#kesken--rajaukset).
+
+Alla tarkempi kuvaus toiminnoista, säännöistä ja tekniikasta.
 
 ## Mitä demossa voi tehdä
 
@@ -50,6 +73,7 @@ Tekijä sopii kohteeseen, kun hän on:
 - töissä sinä päivänä (ei vapaalla eikä sairaana)
 - työaikansa puitteissa, eli kohde mahtuu kokonaan työaikaan
 - ilman päällekkäistä vuoroa. Peräkkäiset vuorot (loppu 11:00, alku 11:00) eivät ole päällekkäisiä.
+- ehtii paikalle: jos edellinen tai seuraava keikka on eri osoitteessa, väliin tarvitaan vähintään **30 minuuttia siirtymäaikaa**. Samassa osoitteessa siirtymää ei tarvita. Syy näkyy muodossa "Siirtymä alle 30 min: 13:30–14:30 Kuvitelmankatu 3 B".
 - ilman allergiaa kohteen lemmikeille.
 
 Vapaalla olevat näytetään omana ryhmänään. Samat säännöt ovat käytössä kaikkialla: kohdekortin sopivien määrässä, sijaisissa, uudelleenajoituksessa ja uuden kohteen ajoissa ([src/sijaiset.ts](src/sijaiset.ts)). Backend tarkistaa ne uudelleen ennen jokaista tallennusta, koska selaimen tieto voi olla vanhentunut.
@@ -133,8 +157,8 @@ npm test      # sääntöjen yksikkötestit
 
 ## Miten testattiin
 
-- **Yksikkötestit** (43 kpl, `npm test`):
-  - [src/sijaiset.test.ts](src/sijaiset.test.ts): sijaisen säännöt ja reunatapaukset (peräkkäiset vuorot, työajan raja) sekä koko sairastumisskenaario esimerkkidatan kaikilla 15 tekijällä, myös se, ettei Viimeistelykadulle sovi kukaan
+- **Yksikkötestit** (46 kpl, `npm test`):
+  - [src/sijaiset.test.ts](src/sijaiset.test.ts): sijaisen säännöt ja reunatapaukset (peräkkäiset vuorot, työajan raja) siirtymäaika (alle 30 min eri osoitteessa, tasan 30 min riittää, sama osoite ei vaadi) sekä koko sairastumisskenaario esimerkkidatan kaikilla 15 tekijällä, myös se, ettei Viimeistelykadulle sovi kukaan
   - [src/aikaehdotukset.test.ts](src/aikaehdotukset.test.ts): aikaehdotukset, vapaat ajat ja tekstiviestin sisältö, myös se, ettei viestissä näy terveystietoa, nimeä eikä osoitetta
   - [src/aika.test.ts](src/aika.test.ts): kortin aikatieto (alkaa pian, myöhässä, jäljellä, tunnin raja) ja "Vaatii huomiota" -sääntö sekä työntekijälistan aikajanan rajat
   - [src/haku.test.ts](src/haku.test.ts): haku nimellä, osoitteella ja postinumerolla, monen sanan haku, puhelinnumero eri kirjoitusasuissa, liian lyhyt numero ei osu
@@ -163,5 +187,7 @@ npm test      # sääntöjen yksikkötestit
 - Esimerkkidata luodaan uudelleen joka päivä, joten tuleville päiville lisätyt kohteet häviävät päivän vaihtuessa.
 - Ei kirjautumista eikä käyttöoikeuksia. Kuka tahansa linkin saanut voi muokata demoa.
 - Puhelimella pisimpiä ikkunoita joutuu vierittämään.
+- Siirtymäaika on kiinteä 30 min osoitteesta riippumatta. Oikeasti se riippuisi välimatkasta (esim. kartta-API). Uuden kohteen vapaissa ajoissa siirtymä vaaditaan aina, koska osoitetta ei vielä käytetä laskennassa. Tallennus tarkistaa sen osoitteen kanssa.
+- Kotisiivouksen jatkokehitys: **toistuvat siivoukset** (joka viikko tai joka toinen viikko) ja **sama siivooja samalle asiakkaalle**. Jälkimmäinen olisi myös hyvä lisäkriteeri sijaisen valinnassa: ensin tekijä, joka on käynyt asiakkaalla ennenkin.
 - Jatkokehitys isommalle porukalle: oma **Työntekijät-näkymä aikajanana** (rivit = tekijät, vaakasuunnassa kellonaika, palkit = kohteet), jossa vapaat aukot näkyvät koko päivältä kerralla. Sivupalkin aikajana on tämän pienoisversio, ja nykyinen rivinäkymä jäisi sen rinnalle puhelimelle, jossa aikajana ei mahdu.
 - Käyttöliittymällä ei ole automaattisia testejä.
