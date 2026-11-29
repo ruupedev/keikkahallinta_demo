@@ -236,7 +236,13 @@ export default function App() {
               );
             })()}
           </div>
-          <TyontekijaLista tyontekijat={tyontekijat} kohteet={kohteet} nytMin={nytMin} onAvaa={setAvoinTyontekijaId} />
+          <TyontekijaLista
+            tyontekijat={tyontekijat}
+            kohteet={kohteet}
+            nytMin={nytMin}
+            onAvaa={setAvoinTyontekijaId}
+            onAvaaKohde={avaaKohde}
+          />
         </div>
       )}
       {lisaaAuki && (

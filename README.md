@@ -11,10 +11,16 @@ Selaimessa toimiva minidemo siivousyrityksen työnjohtajalle: päivän kohteet, 
 - **Kokeile näin** -ohje: demon pääpolku kolmessa vaiheessa. Sulkeminen muistetaan selaimeen, ja otsikon *Näytä ohje* tuo sen takaisin.
 - **Vaatii huomiota** ylimpänä: odottavat kohteet ilman tekijää tai myöhässä. Kortti kertoo, montako tekijää sopisi, tai ettei ketään sovi (silloin seuraava askel on uudelleenajoitus). Kun kaikki on hoidettu, ryhmä kertoo sen.
 - Muut kohteet tiiviinä riveinä aikajärjestyksessä: **Odottaa**, **Käynnissä** ja **Valmis** (oletuksena kiinni). Rivillä aika, osoite, lemmikit, tekijä ja aikatieto silloin, kun siitä on hyötyä: "Alkaa 15 min päästä" (alle tunti), "Myöhässä", tai käynnissä olevalla "1 h 45 min jäljellä". Kortit on varattu poikkeuksille, jotta ne erottuvat ja sivu pysyy lyhyenä.
-- **Työntekijät** sivupalkissa, tehty kestämään kymmeniä tekijöitä: haku nimellä (Enter avaa ensimmäisen osuman), suodatus statuksen mukaan (Töissä / Vapaa / Sairas, määrät näkyvissä) ja tiivis rivi, jossa päivän aikajana: työaika, keikat statuksen väreillä ja punainen viiva demon kellonajan kohdalla. Pitkä lista vierittyy omassa laatikossaan.
+- **Työntekijät** sivupalkissa, tehty kestämään kymmeniä tekijöitä:
+  - haku nimellä (Enter avaa ensimmäisen osuman) ja suodatus statuksen mukaan (Töissä / Vapaa / Sairas, määrät näkyvissä)
+  - tiivis rivi: nimi, allergiat, status ja päivän aikajana, jossa työaika, keikat statuksen väreillä ja punainen viiva demon kellonajan kohdalla. Tuntiasteikko (06, 08, …, 20) pysyy näkyvissä vieritettäessä.
+  - hiiri aikajanalla: vihje näkyy heti palkin vieressä. Keikan kohdalla "08:30–10:00 Hämeenkatu 12 B 7 · Koira · Odottaa", tyhjän kohdan kohdalla koko vapaa aukko "Vapaa 10:00–11:00 (1 h)", työajan ulkopuolella työaika. Samalla pystyviiva näyttää saman kellonajan kaikilla riveillä, joten näkee heti, kuka on vapaana esim. klo 14.
+  - keikkapalkin klikkaus avaa suoraan sen kohteen, rivin muu osa avaa työntekijäkortin
+  - vapaalla ja sairaana olevilla aikajanan tilalla "Ei työaikaa tänään" tai sairauden ajanjakso
+  - lista vierittyy omassa laatikossaan, joka mahtuu aina ruutuun
 - **Nollaa demo** palauttaa esimerkkidatan alkutilaan.
 
-**Kohdepaneeli** (klikkaa kohdekorttia)
+**Kohdepaneeli** (klikkaa kohdekorttia tai -riviä)
 - Kohteen tiedot: osoite, lemmikit ja asiakas (puhelinnumero peitettynä).
 - Kohde ilman tekijää: tekijät ryhmiteltyinä
   - **Voisi tehdä** (vihreä): klikkaus asettaa tekijäksi.
@@ -86,7 +92,10 @@ Sama ohje näkyy demon yläosassa.
 | [src/](src/)                                                  | Käyttöliittymä sekä säännöt, joita backend myös käyttää    |
 | [src/sijaiset.ts](src/sijaiset.ts)                            | Sijaisen säännöt                                           |
 | [src/aikaehdotukset.ts](src/aikaehdotukset.ts)                | Uudelleenajoituksen ehdotukset ja vapaat ajat              |
-| [src/aika.ts](src/aika.ts)                                    | Demon kello, kortin aikatieto, "Vaatii huomiota" -sääntö   |
+| [src/aika.ts](src/aika.ts)                                    | Demon kello, aikatieto, "Vaatii huomiota" -sääntö, aikajanan rajat |
+| [src/KohdeKortti.tsx](src/KohdeKortti.tsx), [src/KohdeRivi.tsx](src/KohdeRivi.tsx) | Poikkeuskortti ja tavallinen kohderivi             |
+| [src/TyontekijaLista.tsx](src/TyontekijaLista.tsx)            | Työntekijäpalkki: haku, suodatus, aikajana                 |
+| [src/aikajana.ts](src/aikajana.ts)                            | Mitä aikajanan kohdassa on: keikka, vapaa aukko vai työajan ulkopuolella |
 | [src/tekstiviesti.ts](src/tekstiviesti.ts)                    | Asiakkaan tekstiviestin sisältö                            |
 | [netlify/functions/api.ts](netlify/functions/api.ts)          | REST-rajapinta (`/api/...`)                                |
 | [netlify/database/migrations/](netlify/database/migrations/)  | Tietokannan rakenne. Netlify ajaa migraatiot deployssa.    |
@@ -119,15 +128,21 @@ npm test      # sääntöjen yksikkötestit
 
 ## Miten testattiin
 
-- **Yksikkötestit** (32 kpl, `npm test`):
+- **Yksikkötestit** (37 kpl, `npm test`):
   - [src/sijaiset.test.ts](src/sijaiset.test.ts): sijaisen säännöt ja reunatapaukset (peräkkäiset vuorot, työajan raja) sekä koko sairastumisskenaario esimerkkidatan kaikilla 15 tekijällä, myös se, ettei Viimeistelykadulle sovi kukaan
   - [src/aikaehdotukset.test.ts](src/aikaehdotukset.test.ts): aikaehdotukset, vapaat ajat ja tekstiviestin sisältö, myös se, ettei viestissä näy terveystietoa, nimeä eikä osoitetta
   - [src/aika.test.ts](src/aika.test.ts): kortin aikatieto (alkaa pian, myöhässä, jäljellä, tunnin raja) ja "Vaatii huomiota" -sääntö sekä työntekijälistan aikajanan rajat
+  - [src/aikajana.test.ts](src/aikajana.test.ts): aikajanan vihje: keikka, vapaan aukon rajat (myös keikan loppuhetki), työajan ulkopuolella
 - **Backendin reitit** testattiin paikallista Postgresia vasten:
   - onnistuneet tallennukset ja virheelliset syötteet
   - vanhentuneet tiedot (esim. tekijä ehti varautua)
   - kaksi samanaikaista asetusta samalle tekijälle: vain toinen menee läpi
-- **Käyttöliittymä** tarkistettiin käsin ja kuvakaappauksin: päänäkymä ja kaikki ikkunat 1366×768- ja 1440×900-näytöillä (ei vieritystä), päänäkymä myös puhelimen leveydellä (390 px).
+- **Käyttöliittymä** tarkistettiin käsin ja kuvakaappauksin:
+  - kaikki ikkunat 1366×768- ja 1440×900-näytöillä (ei vieritystä)
+  - päänäkymän pituus mitattiin ennen ja jälkeen rivinäkymän: läppärillä 3,7 → 2,6 näytöllistä, puhelimella (390 px) 9,6 → 5,4
+  - työntekijäpalkki: haku, suodattimet ja Enter, viimeisen nimen näkyminen eri vierityskohdissa sekä 56 rivin stressitesti
+  - "Avaa tiedot" ei aseta tekijää vahingossa, ja kortin sulkeminen palaa samaan kohteeseen
+  - aikajanan vihje keikan, aukon ja työajan ulkopuolen kohdalla, pystyviiva kaikilla riveillä, keikkapalkin klikkaus avaa kohteen ja muu kohta työntekijäkortin
 
 ## Kesken / rajaukset
 
@@ -138,5 +153,5 @@ npm test      # sääntöjen yksikkötestit
 - Esimerkkidata luodaan uudelleen joka päivä, joten tuleville päiville lisätyt kohteet häviävät päivän vaihtuessa.
 - Ei kirjautumista eikä käyttöoikeuksia. Kuka tahansa linkin saanut voi muokata demoa.
 - Puhelimella pisimpiä ikkunoita joutuu vierittämään.
-- Jatkokehitys isommalle porukalle: oma **Työntekijät-näkymä aikajanana** (rivit = tekijät, vaakasuunnassa kellonaika, palkit = kohteet), jossa vapaat aukot näkyvät koko päivältä kerralla. Sivupalkin aikajana on tämän pienoisversio.
+- Jatkokehitys isommalle porukalle: oma **Työntekijät-näkymä aikajanana** (rivit = tekijät, vaakasuunnassa kellonaika, palkit = kohteet), jossa vapaat aukot näkyvät koko päivältä kerralla. Sivupalkin aikajana on tämän pienoisversio, ja nykyinen rivinäkymä jäisi sen rinnalle puhelimelle, jossa aikajana ei mahdu.
 - Käyttöliittymällä ei ole automaattisia testejä.

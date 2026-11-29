@@ -5,10 +5,13 @@
 //   - lista vierittyy omassa laatikossaan, ei koko sivun mukana. Laatikon korkeus
 //     lasketaan sen yläreunasta ruudun alareunaan, jotta viimeinenkin nimi näkyy
 //     jo sivun ylälaidassa (palkki alkaa silloin otsikon ja ohjeen alta).
-// Työntekijän klikkaus avaa työntekijäkortin, jossa on keikat ja muut tiedot.
+// Aikajanalla hiiren kohdalle tulee heti vihje (keikka, vapaa aukko tai työaika), ja
+// pystyviiva näyttää saman kellonajan kaikilla riveillä: "kuka on vapaana klo 14?".
+// Keikkapalkin klikkaus avaa sen kohteen; rivin muu osa avaa työntekijäkortin.
 
 import { useEffect, useRef, useState } from "react";
-import { aikajanaRajat, kelloksi, loppuaika, minuuteiksi, pvmFi, tanaanPvm } from "./aika";
+import { aikajanaRajat, kelloksi, kestoTekstiksi, loppuaika, minuuteiksi, pvmFi, tanaanPvm } from "./aika";
+import { aikajanaKohta } from "./aikajana";
 import type { Kohde, Tyontekija, TyontekijaStatus } from "./types";
 
 interface Props {
@@ -16,6 +19,16 @@ interface Props {
   kohteet: Kohde[];
   nytMin: number; // demon kello minuutteina: pystyviiva aikajanalla
   onAvaa: (tekijaId: number) => void;
+  onAvaaKohde: (kohdeId: number) => void;
+}
+
+// Hiiren kohta aikajanalla: kellonaika (pystyviiva kaikille riveille) ja vihjeen sisältö.
+interface Osoitus {
+  min: number;
+  x: number; // vihjeen paikka ruudulla
+  y: number;
+  otsikko: string;
+  teksti: string;
 }
 
 // Järjestys: ensin töissä olevat, sitten vapaat, lopuksi sairaat.
@@ -33,11 +46,12 @@ function sairasTanaan(t: Tyontekija) {
   return p.alku === p.loppu ? "vain tänään" : `${lyhyt(p.alku)}–${lyhyt(p.loppu)}`;
 }
 
-export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }: Props) {
+export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa, onAvaaKohde }: Props) {
   const palkki = useRef<HTMLElement>(null);
   useKorkeusRuudunAlareunaan(palkki);
   const [haku, setHaku] = useState("");
   const [suodatin, setSuodatin] = useState<TyontekijaStatus | null>(null);
+  const [osoitus, setOsoitus] = useState<Osoitus | null>(null);
 
   const omatKeikat = (id: number) =>
     kohteet.filter((k) => k.tekija_id === id).sort((a, b) => a.kello.localeCompare(b.kello));
@@ -52,6 +66,34 @@ export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }
   const tunnit = Array.from({ length: pituus / 60 - 1 }, (_, i) => rajat.alku + (i + 1) * 60);
   const askel = pituus > 8 * 60 ? 120 : 60;
   const asteikko = Array.from({ length: Math.floor(pituus / askel) + 1 }, (_, i) => rajat.alku + i * askel);
+
+  const prosentti = (min: number) => ((min - rajat.alku) / pituus) * 100;
+
+  // Hiiren x-kohta aikajanalla -> minuutit vuorokauden alusta.
+  const minuutitKohdassa = (e: React.MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const osuus = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 0.9999);
+    return rajat.alku + osuus * pituus;
+  };
+
+  const osoita = (e: React.MouseEvent<HTMLElement>, t: Tyontekija, keikat: Kohde[]) => {
+    const min = minuutitKohdassa(e);
+    const k = aikajanaKohta(min, t.tyoaika, keikat);
+    const kello = kelloksi(Math.round(min / 5) * 5);
+    let teksti: string;
+    if (k.tyyppi === "keikka") {
+      const kk = k.kohde;
+      const lemmikit = kk.lemmikit.length > 0 ? ` · ${kk.lemmikit.join(", ")}` : "";
+      teksti = `${kk.kello}–${loppuaika(kk.kello, kk.kesto)} ${kk.osoite}${lemmikit} · ${kk.status}`;
+    } else if (k.tyyppi === "vapaa") {
+      teksti = `Vapaa ${kelloksi(k.alku)}–${kelloksi(k.loppu)} (${kestoTekstiksi(k.loppu - k.alku)})`;
+    } else {
+      teksti = `Työajan ulkopuolella · työaika ${t.tyoaika!.alku}–${t.tyoaika!.loppu}`;
+    }
+    // Vihje palkin vasemmalle puolelle hiiren korkeudelle, jottei se peitä muiden rivien aikajanoja.
+    const palkinVasen = palkki.current?.getBoundingClientRect().left ?? e.clientX;
+    setOsoitus({ min, x: palkinVasen, y: e.clientY, otsikko: `${t.nimi.split(" ")[0]} klo ${kello}`, teksti });
+  };
 
   const maarat = Object.fromEntries(
     JARJESTYS.map((s) => [s, tyontekijat.filter((t) => t.status === s).length]),
@@ -96,11 +138,23 @@ export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }
 
       {/* Tuntiasteikko: joka toinen tunti, lyhyellä päivällä joka tunti. */}
       <div className="aikajana__asteikko" aria-hidden="true">
-        {asteikko.map((m) => (
-          <span key={m} style={{ left: `${((m - rajat.alku) / pituus) * 100}%` }}>
+        {asteikko.map((m, i) => (
+          <span
+            key={m}
+            style={{
+              left: `${prosentti(m)}%`,
+              // Reunimmaiset luvut tasataan reunaan, muut keskitetään viivansa kohdalle.
+              transform: i === 0 ? "none" : i === asteikko.length - 1 ? "translateX(-100%)" : "translateX(-50%)",
+            }}
+          >
             {kelloksi(m).slice(0, 2)}
           </span>
         ))}
+        {osoitus && (
+          <span className="aikajana__osoitus-kello" style={{ left: `${prosentti(osoitus.min)}%` }}>
+            {kelloksi(Math.round(osoitus.min / 5) * 5)}
+          </span>
+        )}
       </div>
 
       <ul className="tyontekijat__rivit">
@@ -115,7 +169,7 @@ export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }
               className="tyontekija tyontekija--klikattava tyontekija--tiivis"
               role="button"
               tabIndex={0}
-              title={`Avaa ${t.nimi}`}
+              aria-label={`Avaa ${t.nimi}`}
               onClick={() => onAvaa(t.id)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -135,6 +189,17 @@ export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }
               {toissa ? (
                 <div
                   className="aikajana"
+                  onMouseMove={(e) => osoita(e, t, keikat)}
+                  onMouseLeave={() => setOsoitus(null)}
+                  onClick={(e) => {
+                    // Keikkapalkin kohdalla avataan kohde, muuten rivi avaa työntekijäkortin.
+                    const k = aikajanaKohta(minuutitKohdassa(e), t.tyoaika, keikat);
+                    if (k.tyyppi === "keikka") {
+                      e.stopPropagation();
+                      setOsoitus(null);
+                      onAvaaKohde(k.kohde.id);
+                    }
+                  }}
                   aria-label={`Työaika ${t.tyoaika!.alku}–${t.tyoaika!.loppu}, ${keikat.length} keikkaa: ${keikat
                     .map((k) => `${k.kello}–${loppuaika(k.kello, k.kesto)} ${k.osoite}`)
                     .join(", ")}`}
@@ -153,7 +218,6 @@ export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }
                     <span
                       key={k.id}
                       className={`aikajana__keikka aikajana__keikka--${keikkaLuokka[k.status]}`}
-                      title={`${k.kello}–${loppuaika(k.kello, k.kesto)} ${k.osoite} (${k.status})`}
                       style={{
                         left: `${kohta(k.kello)}%`,
                         width: `${kohta(loppuaika(k.kello, k.kesto)) - kohta(k.kello)}%`,
@@ -163,6 +227,7 @@ export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }
                   {nytMin > rajat.alku && nytMin < rajat.loppu && (
                     <span className="aikajana__nyt" style={{ left: `${((nytMin - rajat.alku) / pituus) * 100}%` }} />
                   )}
+                  {osoitus && <span className="aikajana__osoitus" style={{ left: `${prosentti(osoitus.min)}%` }} />}
                 </div>
               ) : (
                 <div className="tyontekija__tiedot">
@@ -173,6 +238,18 @@ export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }
           );
         })}
       </ul>
+
+      {/* Vihje palkin vasemmalle puolelle: palkki on sivun oikeassa reunassa. */}
+      {osoitus && (
+        <div
+          className="aikajana__vihje"
+          role="tooltip"
+          style={{ right: window.innerWidth - osoitus.x + 10, top: osoitus.y }}
+        >
+          <strong>{osoitus.otsikko}</strong>
+          <span>{osoitus.teksti}</span>
+        </div>
+      )}
     </aside>
   );
 }

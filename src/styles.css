@@ -85,15 +85,46 @@ main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
   border-bottom: 1px solid var(--reuna);
   font-variant-numeric: tabular-nums;
 }
-.aikajana__asteikko span { position: absolute; top: 0; transform: translateX(-50%); }
-.aikajana__asteikko span:first-child { transform: none; }
-.aikajana__asteikko span:last-child { transform: translateX(-100%); }
+.aikajana__asteikko span { position: absolute; top: 0; }
 .aikajana { position: relative; height: 10px; margin-top: 4px; border-radius: 3px; background: #f1f1ed; }
 .aikajana__tunti { position: absolute; top: 0; bottom: 0; width: 1px; background: #e2e2dc; }
 .aikajana__tyoaika { position: absolute; top: 0; bottom: 0; background: #dfe9f6; border-radius: 3px; }
 .aikajana__keikka { position: absolute; top: 1px; bottom: 1px; border-radius: 2px; background: #6b8fc4; box-shadow: 0 0 0 1px #fff; }
 .aikajana__keikka--kaynnissa { background: #e0b000; }
 .aikajana__keikka--valmis { background: #2e9e52; }
+.aikajana { cursor: crosshair; }
+/* Hiiren kellonaika: pystyviiva kaikilla riveillä ja kellonaika asteikossa */
+.aikajana__osoitus { position: absolute; top: -3px; bottom: -3px; width: 1px; margin-left: -0.5px; background: #1d1d1f; opacity: 0.55; pointer-events: none; }
+.aikajana__osoitus-kello {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #1d1d1f;
+  color: #fff;
+  font-weight: 600;
+  z-index: 1;
+}
+/* Vihje: heti näkyvä, ei viivettä kuten selaimen title-vihjeellä */
+.aikajana__vihje {
+  position: fixed;
+  transform: translateY(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 320px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #1d1d1f;
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+}
+.aikajana__vihje strong { font-size: 0.75rem; color: #cfcfca; font-weight: 600; }
 .aikajana__nyt { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #c0392b; border-radius: 1px; }
 .tyontekijat h2 {
   font-size: 1.1rem;
