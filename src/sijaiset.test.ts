@@ -33,7 +33,18 @@ const tyontekijat: Tyontekija[] = [
   tt(5, "Olli Oivallinen", "Töissä", [], ["07:00", "17:00"]),
   tt(6, "Liisa Lomalainen", "Vapaa", [], null),
   tt(7, "Kalle Kuumeinen", "Sairas", ["Koira", "Kissa"], ["07:00", "15:00"]),
+  // Lisätekijät: valittu niin, ettei kukaan heistä sovi skenaarion kohteisiin.
+  tt(8, "Aki Aamuvirkku", "Töissä", [], ["06:00", "12:00"]),
+  tt(9, "Iida Iltavuoro", "Töissä", [], ["12:00", "20:00"]),
+  tt(10, "Venla Vuorolainen", "Töissä", ["Kissa"], ["07:00", "15:00"]),
+  tt(11, "Jussi Jatkuva", "Töissä", ["Koira"], ["08:00", "16:00"]),
+  tt(12, "Tiina Tuntinen", "Töissä", [], ["09:00", "13:00"]),
+  tt(13, "Mikko Moppinen", "Töissä", [], ["07:00", "17:00"]),
+  tt(14, "Riikka Rättinen", "Sairas", [], ["07:00", "16:00"]),
+  tt(15, "Nelli Nopea", "Töissä", ["Koira", "Kissa"], ["10:00", "18:00"]),
 ];
+
+const LISATEKIJAT = ["Aki", "Iida", "Venla", "Jussi", "Tiina", "Mikko", "Riikka", "Nelli"];
 
 let seuraavaId = 1;
 function kohde(
@@ -74,7 +85,27 @@ const kohteet: Kohde[] = [
   kohde("Prototyypintie 11", "Odottaa", "16:00", 90, 4, []),
   kohde("Simulaatiokatu 5 A 1", "Odottaa", "09:30", 90, 5, []),
   kohde("Demotie 20", "Odottaa", "14:00", 120, 5, ["Kissa"]),
+  kohde("Aamuraitti 2", "Valmis", "06:30", 90, 8, []),
+  kohde("Kokouskuja 4 B 9", "Käynnissä", "08:00", 210, 8, ["Koira"]),
+  kohde("Iltatie 14", "Odottaa", "13:00", 60, 9, []),
+  kohde("Vaihtoehtokuja 5", "Odottaa", "14:00", 120, 9, ["Kissa"]),
+  kohde("Päätepiste 1 A 4", "Odottaa", "16:00", 150, 9, []),
+  kohde("Ohjelmakatu 22", "Käynnissä", "08:00", 120, 10, ["Koira"]),
+  kohde("Kaaviotie 6 C 12", "Odottaa", "10:30", 90, 10, []),
+  kohde("Piirustuskatu 17", "Odottaa", "12:30", 120, 10, []),
+  kohde("Rajapinta 9", "Käynnissä", "08:00", 120, 11, []),
+  kohde("Vertailukuja 3", "Odottaa", "10:30", 150, 11, ["Kissa"]),
+  kohde("Tulostie 11 B 2", "Odottaa", "14:00", 90, 11, []),
+  kohde("Puolipäiväntie 7", "Odottaa", "09:00", 90, 12, []),
+  kohde("Välikatu 18", "Odottaa", "11:00", 90, 12, ["Koira"]),
+  kohde("Siivouskuja 1 A 1", "Käynnissä", "08:00", 150, 13, []),
+  kohde("Kiiltokatu 8", "Odottaa", "11:00", 120, 13, ["Kissa"]),
+  kohde("Pölytie 25", "Odottaa", "14:00", 120, 13, []),
+  kohde("Pikatie 3", "Odottaa", "10:30", 90, 15, []),
+  kohde("Nopeakuja 12", "Odottaa", "12:30", 60, 15, []),
+  kohde("Ripeäraitti 4 B 6", "Odottaa", "14:00", 120, 15, []),
   kohde("Pilottipolku 1", "Odottaa", "15:00", 60, null, ["Koira", "Kissa"]),
+  kohde("Viimeistelykatu 7", "Odottaa", "16:30", 90, null, ["Koira"]),
 ];
 
 const hae = (osoite: string) => kohteet.find((k) => k.osoite === osoite)!;
@@ -124,7 +155,13 @@ describe("arvioiSijaiset: valmiiksi ilman tekijää", () => {
     const r = ryhmat(arvioiSijaiset(hae("Pilottipolku 1"), tyontekijat, kohteet));
     expect(r.sopii).toEqual(["Sanna"]);
     expect(r.vapaa).toEqual(["Liisa"]);
-    expect(r.ei.sort()).toEqual(["Elli", "Kalle", "Matti", "Olli", "Pekka"]);
+    expect(r.ei.sort()).toEqual(["Elli", "Kalle", "Matti", "Olli", "Pekka", ...LISATEKIJAT].sort());
+  });
+
+  it("Viimeistelykatu 16:30-18:00, koira: kukaan töissä oleva ei sovi -> uudelleenajoitus", () => {
+    const r = ryhmat(arvioiSijaiset(hae("Viimeistelykatu 7"), tyontekijat, kohteet));
+    expect(r.sopii).toEqual([]);
+    expect(r.vapaa).toEqual(["Liisa"]);
   });
 });
 

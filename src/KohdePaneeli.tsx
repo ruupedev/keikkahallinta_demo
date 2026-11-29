@@ -43,6 +43,8 @@ export default function KohdePaneeli({
 
   const arviot = ilmanTekijaa ? arvioiSijaiset(kohde, tyontekijat, kohteet) : [];
   const sopivia = arviot.filter((a) => a.ryhma === "sopii").length;
+  const ehdolla = arviot.filter((a) => a.ryhma !== "ei"); // sopii + vapaa
+  const eiVoi = arviot.filter((a) => a.ryhma === "ei");
 
   // Uudelleenajoitus on auki heti, jos kukaan ei sovi. Muuten sen saa auki napista.
   const [uudelleenAuki, setUudelleenAuki] = useState(ilmanTekijaa && sopivia === 0);
@@ -108,26 +110,10 @@ export default function KohdePaneeli({
                     : `${sopivia} sopivaa. Klikkaa vihreää asettaaksesi tekijäksi.`}
                 </p>
                 <ul className="tyontekijat__lista">
-                  {arviot.map((a, i) => {
-                    const uusiRyhma = i === 0 || a.ryhma !== arviot[i - 1].ryhma;
+                  {ehdolla.map((a, i) => {
+                    const uusiRyhma = i === 0 || a.ryhma !== ehdolla[i - 1].ryhma;
                     const t = a.tyontekija;
                     const sopii = a.ryhma === "sopii";
-                    if (a.ryhma === "ei") {
-                      // Ei voi tehdä: yksi rivi, nimi ja syyt. Pitää paneelin matalana.
-                      return (
-                        <Fragment key={t.id}>
-                          {uusiRyhma && <li className="tyontekija__ryhma">{ryhmaOtsikko[a.ryhma]}</li>}
-                          <li className="tyontekija tyontekija--ei">
-                            <strong>{t.nimi}</strong>
-                            <ul className="syyt">
-                              {a.syyt.map((s) => (
-                                <li key={s}>{s}</li>
-                              ))}
-                            </ul>
-                          </li>
-                        </Fragment>
-                      );
-                    }
                     return (
                       <Fragment key={t.id}>
                         {uusiRyhma && <li className="tyontekija__ryhma">{ryhmaOtsikko[a.ryhma]}</li>}
@@ -185,6 +171,27 @@ export default function KohdePaneeli({
                     );
                   })}
                 </ul>
+                {/* Ei voi tehdä: oletuksena kiinni, jottei iso porukka venytä paneelia.
+                    Syyt näkyvät avaamalla, yksi rivi per tekijä. */}
+                {eiVoi.length > 0 && (
+                  <details className="eivoi">
+                    <summary>
+                      {ryhmaOtsikko.ei} ({eiVoi.length}) <span className="heikko">· näytä syyt</span>
+                    </summary>
+                    <ul className="tyontekijat__lista eivoi__lista">
+                      {eiVoi.map((a) => (
+                        <li key={a.tyontekija.id} className="tyontekija tyontekija--ei">
+                          <strong>{a.tyontekija.nimi}</strong>
+                          <ul className="syyt">
+                            {a.syyt.map((s) => (
+                              <li key={s}>{s}</li>
+                            ))}
+                          </ul>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
               </>
             ) : (
               <>

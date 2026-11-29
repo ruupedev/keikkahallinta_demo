@@ -1,6 +1,6 @@
 # Kotova Demo
 
-Selaimessa toimiva minidemo siivousyrityksen työnjohtajalle: päivän kohteet, tekijät ja poikkeustilanteet yhdessä näkymässä. Kaikki nimet, osoitteet ja puhelinnumerot ovat keksittyjä, eikä demo ole yhteydessä mihinkään oikeaan järjestelmään.
+Selaimessa toimiva minidemo siivousyrityksen työnjohtajalle: päivän kohteet, tekijät ja poikkeustilanteet yhdessä näkymässä. Esimerkkidatassa on 15 työntekijää ja 33 kohdetta. Kaikki nimet, osoitteet ja puhelinnumerot ovat keksittyjä, eikä demo ole yhteydessä mihinkään oikeaan järjestelmään.
 
 **Demo:** https://kotovademo.netlify.app (ei tunnuksia)
 
@@ -20,7 +20,7 @@ Selaimessa toimiva minidemo siivousyrityksen työnjohtajalle: päivän kohteet, 
   - **Voisi tehdä** (vihreä): klikkaus asettaa tekijäksi.
   - **Vapaalla, voisi kysyä** (keltainen).
   - Molemmissa **Avaa tiedot** avaa työntekijäkortin puhelinnumeroineen paneelin päälle. Kortin sulkeminen palaa samaan kohteeseen, joten soiton jälkeen tekijän voi asettaa heti.
-  - **Ei voi tehdä**: yksi rivi per tekijä, syyt näkyvissä (esim. "Työaika 07:00–14:00", "Allergia: Koira", "Päällekkäin: 14:00–16:00 Demotie 20").
+  - **Ei voi tehdä** (määrä näkyy otsikossa): oletuksena kiinni, jottei iso porukka venytä ikkunaa. Avattuna yksi rivi per tekijä syineen (esim. "Työaika 07:00–14:00", "Allergia: Koira", "Päällekkäin: 14:00–16:00 Demotie 20").
 - Kohde, jolla on tekijä: tekijän puhelin ja päivän keikat, linkki työntekijäkorttiin.
 - Uudelleenajoitus, jos sopivaa tekijää ei löydy (ks. alla).
 
@@ -119,8 +119,8 @@ npm test      # sääntöjen yksikkötestit
 
 ## Miten testattiin
 
-- **Yksikkötestit** (31 kpl, `npm test`):
-  - [src/sijaiset.test.ts](src/sijaiset.test.ts): sijaisen säännöt ja reunatapaukset (peräkkäiset vuorot, työajan raja) sekä koko sairastumisskenaario
+- **Yksikkötestit** (32 kpl, `npm test`):
+  - [src/sijaiset.test.ts](src/sijaiset.test.ts): sijaisen säännöt ja reunatapaukset (peräkkäiset vuorot, työajan raja) sekä koko sairastumisskenaario esimerkkidatan kaikilla 15 tekijällä, myös se, ettei Viimeistelykadulle sovi kukaan
   - [src/aikaehdotukset.test.ts](src/aikaehdotukset.test.ts): aikaehdotukset, vapaat ajat ja tekstiviestin sisältö, myös se, ettei viestissä näy terveystietoa, nimeä eikä osoitetta
   - [src/aika.test.ts](src/aika.test.ts): kortin aikatieto (alkaa pian, myöhässä, jäljellä, tunnin raja) ja "Vaatii huomiota" -sääntö sekä työntekijälistan aikajanan rajat
 - **Backendin reitit** testattiin paikallista Postgresia vasten:

@@ -151,6 +151,18 @@ li.tyontekija--ei {
   font-size: 0.9rem;
 }
 li.tyontekija--ei .syyt { margin: 0; display: flex; flex-wrap: wrap; gap: 0 10px; }
+.eivoi { margin-top: 8px; }
+.eivoi summary {
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--heikko);
+  padding: 4px 0 6px;
+}
+.eivoi summary .heikko { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 0.8rem; }
+.eivoi__lista { max-height: 260px; overflow-y: auto; }
 .syyt {
   list-style: none;
   margin: 4px 0 0;
