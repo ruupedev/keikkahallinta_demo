@@ -92,12 +92,13 @@ describe("vapaatAjat (uusi kohde)", () => {
 
   it("listaa ajat, joille joku sopii, ja kertoo ketkä", () => {
     const ajat = vapaatAjat(luonnos, paiva);
-    expect(ajat.map((a) => a.kello)).toEqual(["08:00", "10:00", "10:30", "11:00"]);
+    // 08:00 ja 10:00 eivät käy: Sannan keikka 09-10 on eri osoitteessa, väliin tarvitaan 30 min.
+    expect(ajat.map((a) => a.kello)).toEqual(["10:30", "11:00"]);
     expect(ajat.every((a) => a.sopivat.map((t) => t.nimi).join() === "Sanna")).toBe(true);
   });
 
   it("jättää pois jo menneet ajat", () => {
-    expect(vapaatAjat(luonnos, paiva, 10 * 60 + 15).map((a) => a.kello)).toEqual(["10:30", "11:00"]);
+    expect(vapaatAjat(luonnos, paiva, 10 * 60 + 45).map((a) => a.kello)).toEqual(["11:00"]);
   });
 
   it("palauttaa tyhjän, jos kukaan ei sovi", () => {

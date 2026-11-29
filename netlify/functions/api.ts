@@ -467,6 +467,7 @@ api.get("/osoitteet", async (_req, res) => {
 });
 
 // Luonnos uudesta kohteesta vapaiden aikojen laskentaa varten (id 0 = ei tallennettu).
+// Osoite on tyhjä, joten vapaissa ajoissa siirtymäaika vaaditaan aina (varovainen arvio).
 function luonnos(pvm: string, kesto: number, lemmikit: string[]): Kohde {
   return {
     id: 0,
@@ -542,7 +543,7 @@ api.post("/kohteet", async (req, res) => {
     await lukitseTyontekija(q, tekijaId);
     const paiva = await paivanTilanne(q, b.pvm);
     const tyontekija = paiva.tyontekijat.find((t) => t.id === tekijaId)!;
-    const uusi = { ...luonnos(b.pvm, b.kesto, b.lemmikit), kello: b.kello };
+    const uusi = { ...luonnos(b.pvm, b.kesto, b.lemmikit), kello: b.kello, osoite: b.osoite, postinumero: b.postinumero };
     const arvio = arvioiTyontekija(uusi, tyontekija, paiva.kohteet);
     if (arvio.ryhma !== "sopii") {
       return keskeyta(409, { virhe: `${tyontekija.nimi} ei voi tehdä kohdetta`, syyt: arvio.syyt });

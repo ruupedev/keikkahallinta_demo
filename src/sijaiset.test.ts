@@ -1,7 +1,7 @@
 // Testit sijaislogiikalle. Data vastaa netlify/lib/demodata.ts:n esimerkkidataa.
 
 import { describe, expect, it } from "vitest";
-import { arvioiSijaiset, paallekkain } from "./sijaiset";
+import { arvioiSijaiset, paallekkain, siirtymaLiianLyhyt } from "./sijaiset";
 import type { Elain, Kohde, KohdeStatus, Tyontekija } from "./types";
 
 const PVM = "2026-11-28";
@@ -80,10 +80,10 @@ const kohteet: Kohde[] = [
   kohde("Harjoituspolku 2", "Käynnissä", "08:00", 120, 2, []),
   kohde("Kokeilukatu 15 A 2", "Odottaa", "12:00", 90, 2, []),
   kohde("Esimerkkiraitti 6", "Käynnissä", "08:00", 150, 3, []),
-  kohde("Kuvitelmankatu 3 B", "Odottaa", "13:00", 90, 3, ["Koira"]),
+  kohde("Kuvitelmankatu 3 B", "Odottaa", "13:30", 60, 3, ["Koira"]),
   kohde("Luonnoskuja 8", "Odottaa", "10:30", 60, 4, ["Koira"]),
   kohde("Prototyypintie 11", "Odottaa", "16:00", 90, 4, []),
-  kohde("Simulaatiokatu 5 A 1", "Odottaa", "09:30", 90, 5, []),
+  kohde("Simulaatiokatu 5 A 1", "Odottaa", "09:00", 90, 5, []),
   kohde("Demotie 20", "Odottaa", "14:00", 120, 5, ["Kissa"]),
   kohde("Aamuraitti 2", "Valmis", "06:30", 90, 8, []),
   kohde("Kokouskuja 4 B 9", "Käynnissä", "08:00", 210, 8, ["Koira"]),
@@ -127,11 +127,28 @@ describe("paallekkain", () => {
     expect(paallekkain(hae("Hämeenkatu 12 B 7"), hae("Esimerkkiraitti 6"))).toBe(true);
   });
   it("peräkkäiset vuorot (loppu = alku) eivät ole päällekkäin", () => {
-    expect(paallekkain(hae("Testitie 4"), hae("Simulaatiokatu 5 A 1"))).toBe(false);
-    expect(paallekkain(hae("Testitie 4"), hae("Kuvitelmankatu 3 B"))).toBe(false);
+    // Kokeilukatu 12:00-13:30 ja Kuvitelmankatu 13:30-14:30
+    expect(paallekkain(hae("Kokeilukatu 15 A 2"), hae("Kuvitelmankatu 3 B"))).toBe(false);
+    expect(paallekkain(hae("Kuvitelmankatu 3 B"), hae("Kokeilukatu 15 A 2"))).toBe(false);
   });
   it("eri päivien vuorot eivät ole päällekkäin", () => {
     expect(paallekkain(hae("Testitie 4"), { ...hae("Kokeilukatu 15 A 2"), pvm: "2026-11-29" })).toBe(false);
+  });
+});
+
+describe("siirtymäaika", () => {
+  const k = (osoite: string, kello: string, kesto: number) => ({ ...hae("Testitie 4"), id: 900, osoite, kello, kesto });
+  it("eri osoitteessa alle 30 min väli on liian lyhyt, tasan 30 min riittää", () => {
+    expect(siirtymaLiianLyhyt(k("A-katu 1", "09:00", 60), k("B-katu 2", "10:00", 60))).toBe(true);
+    expect(siirtymaLiianLyhyt(k("A-katu 1", "09:00", 60), k("B-katu 2", "10:29", 60))).toBe(true);
+    expect(siirtymaLiianLyhyt(k("A-katu 1", "09:00", 60), k("B-katu 2", "10:30", 60))).toBe(false);
+  });
+  it("samassa osoitteessa siirtymää ei tarvita, eikä se riipu järjestyksestä", () => {
+    expect(siirtymaLiianLyhyt(k("A-katu 1", "09:00", 60), k("a-katu 1 ", "10:00", 60))).toBe(false);
+    expect(siirtymaLiianLyhyt(k("B-katu 2", "10:00", 60), k("A-katu 1", "09:00", 60))).toBe(true);
+  });
+  it("päällekkäiset vuorot eivät ole siirtymäongelma vaan päällekkäisyys", () => {
+    expect(siirtymaLiianLyhyt(k("A-katu 1", "09:00", 60), k("B-katu 2", "09:30", 60))).toBe(false);
   });
 });
 
@@ -174,15 +191,18 @@ describe("arvioiSijaiset: Elli sairastuu", () => {
     expect(r.vapaa).toEqual(["Liisa"]);
   });
 
-  it("Testitie 11:00-13:00, kissa: Olli ja Sanna (reunatapaukset)", () => {
+  it("Testitie 11:00-13:00, kissa: Olli ja Sanna (siirtymä tasan 30 min riittää)", () => {
     const r = ryhmat(arvioiSijaiset(haeE("Testitie 4"), t, k));
     expect(r.sopii).toEqual(["Olli", "Sanna"]);
   });
 
-  it("Mallikuja 14:30-15:30: Pekka ja Sanna (Matin työaika päättyy 14:00)", () => {
+  it("Mallikuja 14:30-15:30: vain Pekka (Matin työaika, Sannalta puuttuu siirtymäaika)", () => {
     const arviot = arvioiSijaiset(haeE("Mallikuja 9 C 21"), t, k);
-    expect(ryhmat(arviot).sopii).toEqual(["Pekka", "Sanna"]);
+    expect(ryhmat(arviot).sopii).toEqual(["Pekka"]);
     expect(arviot.find((a) => a.tyontekija.id === 2)!.syyt).toEqual(["Työaika 07:00–14:00"]);
+    expect(arviot.find((a) => a.tyontekija.id === 3)!.syyt).toEqual([
+      "Siirtymä alle 30 min: 13:30–14:30 Kuvitelmankatu 3 B",
+    ]);
   });
 
   it("sairas ei ole koskaan ehdolla, ja syy kerrotaan", () => {

@@ -18,20 +18,23 @@
 // Testiskenaario: merkitse Elli Esimerkki sairaaksi tälle päivälle.
 //   Ellin Valmis-kohde (07:00) pysyy hänellä, kolme Odottaa-kohdetta jää ilman tekijää.
 //
+// Siirtymäaika: eri osoitteiden keikkojen väliin tarvitaan 30 min (src/sijaiset.ts).
+//
 //   Hämeenkatu 08:30-10:00, koira
 //     Matti: koira-allergia ja päällekkäinen vuoro   -> ei ehdolla
 //     Sanna: päällekkäinen vuoro (08:00-10:30)        -> ei ehdolla
-//     Olli:  päällekkäinen vuoro (09:30-11:00)        -> ei ehdolla
-//     Pekka: vapaa 10:30 asti                         -> EHDOLLA
+//     Olli:  päällekkäinen vuoro (09:00-10:30)        -> ei ehdolla
+//     Pekka: seuraava keikka 10:30, väli tasan 30 min -> EHDOLLA
 //   Testitie 11:00-13:00, kissa
 //     Pekka: kissa-allergia                           -> ei ehdolla
 //     Matti: päällekkäinen vuoro (12:00-13:30)        -> ei ehdolla
-//     Olli:  edellinen vuoro päättyy 11:00            -> EHDOLLA (reunatapaus)
-//     Sanna: seuraava vuoro alkaa 13:00               -> EHDOLLA (reunatapaus)
+//     Olli:  edellinen päättyy 10:30, väli 30 min     -> EHDOLLA (reunatapaus)
+//     Sanna: edellinen päättyy 10:30, seuraava alkaa 13:30 -> EHDOLLA (reunatapaus)
 //   Mallikuja 14:30-15:30, ei lemmikkejä
 //     Olli:  päällekkäinen vuoro (14:00-16:00)        -> ei ehdolla
 //     Matti: työaika päättyy 14:00                    -> ei ehdolla
-//     Sanna, Pekka                                    -> EHDOLLA
+//     Sanna: edellinen päättyy 14:30, ei siirtymäaikaa -> ei ehdolla
+//     Pekka: seuraava keikka 16:00, väli 30 min       -> EHDOLLA
 //   Kaikissa: Liisa (Vapaa) omana ryhmänään, Kalle (Sairas) ei koskaan ehdolla.
 //
 // Viimeistelykatu 16:30-18:00, koira: kukaan töissä oleva ei sovi -> uudelleenajoitus.
@@ -106,12 +109,12 @@ FROM (VALUES
     ('Kokeilukatu 15 A 2',   '33210', 'Tampere',  'Odottaa',   '12:00',  90, 2, '{}',      'Jari Järjestäjä',   '+358 40 000 0006'),
     -- Sanna Sijainen
     ('Esimerkkiraitti 6',    '33100', 'Tampere',  'Käynnissä', '08:00', 150, 3, '{}',      'Mirja Malliasiakas','+358 40 000 0007'),
-    ('Kuvitelmankatu 3 B',   '33230', 'Tampere',  'Odottaa',   '13:00',  90, 3, '{Koira}', 'Pertti Puhdas',     '+358 40 000 0008'),
+    ('Kuvitelmankatu 3 B',   '33230', 'Tampere',  'Odottaa',   '13:30',  60, 3, '{Koira}', 'Pertti Puhdas',     '+358 40 000 0008'),
     -- Pekka Testinen
     ('Luonnoskuja 8',        '33400', 'Tampere',  'Odottaa',   '10:30',  60, 4, '{Koira}', 'Sari Siisti',       '+358 40 000 0009'),
     ('Prototyypintie 11',    '33470', 'Ylöjärvi', 'Odottaa',   '16:00',  90, 4, '{}',      'Olavi Ovikello',    '+358 40 000 0010'),
     -- Olli Oivallinen
-    ('Simulaatiokatu 5 A 1', '33100', 'Tampere',  'Odottaa',   '09:30',  90, 5, '{}',      'Leena Lattia',      '+358 40 000 0011'),
+    ('Simulaatiokatu 5 A 1', '33100', 'Tampere',  'Odottaa',   '09:00',  90, 5, '{}',      'Leena Lattia',      '+358 40 000 0011'),
     ('Demotie 20',           '33720', 'Tampere',  'Odottaa',   '14:00', 120, 5, '{Kissa}', 'Kalevi Kotiasiakas','+358 40 000 0012'),
     -- Aki Aamuvirkku (06-12)
     ('Aamuraitti 2',         '33100', 'Tampere',  'Valmis',    '06:30',  90, 8, '{}',      'Elina Esitäyttö',   '+358 40 000 0015'),
