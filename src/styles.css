@@ -335,14 +335,6 @@ h1 { font-size: 1.6rem; margin: 0; }
 .sairastuminen p { margin: 0; }
 
 /* Uudelleenajoitus */
-.demo-huomio {
-  margin: 8px 0 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: #eef3fb;
-  color: #1b4f91;
-  font-size: 0.85rem;
-}
 .ehdotukset { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ehdotukset label {
   display: flex;
@@ -454,7 +446,6 @@ h1 { font-size: 1.6rem; margin: 0; }
 .tiedot dd { margin: 0; }
 .kpaneeli__uudelleen { border-top: 1px solid var(--reuna); padding-top: 14px; }
 .kpaneeli__uudelleen > p { margin: 0 0 8px; }
-.uudelleen .demo-huomio { margin-top: 0; }
 
 /* Otsikon napit */
 .otsikko__napit { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }

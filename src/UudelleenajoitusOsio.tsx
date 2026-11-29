@@ -83,10 +83,6 @@ export default function UudelleenajoitusOsio({ kohde, onLahetetty }: Props) {
 
   return (
     <div className="uudelleen">
-      <p className="demo-huomio">
-        Demo: viestiä ei lähetetä oikeasti, vaan se tallennetaan viestilokiin. Asiakas ja puhelinnumero ovat keksittyjä.
-      </p>
-
       {virhe && (
         <div className="ilmoitus ilmoitus--virhe" role="alert">
           {virhe}{" "}
@@ -124,10 +120,6 @@ export default function UudelleenajoitusOsio({ kohde, onLahetetty }: Props) {
             Lähettäjä: {LAHETTAJA} · {esikatselu.length} merkkiä, {viestienMaara(esikatselu)} tekstiviestiä
           </p>
           <pre className="sms">{esikatselu}</pre>
-          <p className="heikko">
-            Tietosuoja: viestissä ei kerrota syyn yksityiskohtia (työntekijän terveystieto), työntekijän nimeä eikä
-            osoitetta. Mukana vain etunimi ja aika.
-          </p>
           <button type="button" className="nappi" onClick={laheta} disabled={lahettaa}>
             {lahettaa ? "Lähetetään…" : "Lähetä tekstiviesti (demo)"}
           </button>
