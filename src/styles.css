@@ -39,6 +39,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
   max-height: calc(100vh - 32px);
 }
 .tyontekijat__rivit { overflow-y: auto; min-height: 0; flex: 1; }
+/* Otsake (otsikko, haku, suodattimet, asteikko) ei saa kutistua, vain rivilista joustaa. */
+.tyontekijat > :not(.tyontekijat__rivit) { flex-shrink: 0; }
 @media (max-width: 860px) {
   .tyontekijat { position: static; max-height: none; }
 }
@@ -66,12 +68,23 @@ main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
 
 /* Tiivis työntekijärivi ja päivän aikajana */
 .tyontekija--tiivis { padding: 6px 0; }
+.tyontekijat__rivit .tyontekija--tiivis:first-child { padding-top: 8px; } /* ohittaa yleisen first-child-säännön (padding-top: 0) */
 .tyontekija__nimi { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .tyontekija__nimi strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tyontekija__nimi .allergia { font-size: 0.75rem; white-space: nowrap; }
 .tyontekija--tiivis .status { font-size: 0.72rem; padding: 1px 7px; }
 .tyontekija--tiivis .tyontekija__tiedot { margin-top: 3px; font-size: 0.8rem; }
-.aikajana__asteikko { position: relative; height: 1.1em; font-size: 0.7rem; color: var(--heikko); margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+/* Asteikko on listan "otsikkorivi": viiva alla, jotta vieritettävät rivit eivät liu'u numeroiden alle. */
+.aikajana__asteikko {
+  position: relative;
+  height: 1.3em;
+  line-height: 1.3em; /* korkeus = tekstin rivikorkeus, ettei numerot valu viivan yli */
+  font-size: 0.7rem;
+  color: var(--heikko);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--reuna);
+  font-variant-numeric: tabular-nums;
+}
 .aikajana__asteikko span { position: absolute; top: 0; transform: translateX(-50%); }
 .aikajana__asteikko span:first-child { transform: none; }
 .aikajana__asteikko span:last-child { transform: translateX(-100%); }
