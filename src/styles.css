@@ -71,7 +71,10 @@ main { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
 .tyontekija__nimi .allergia { font-size: 0.75rem; white-space: nowrap; }
 .tyontekija--tiivis .status { font-size: 0.72rem; padding: 1px 7px; }
 .tyontekija--tiivis .tyontekija__tiedot { margin-top: 3px; font-size: 0.8rem; }
-.aikajana__asteikko { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--heikko); margin-bottom: 2px; }
+.aikajana__asteikko { position: relative; height: 1.1em; font-size: 0.7rem; color: var(--heikko); margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+.aikajana__asteikko span { position: absolute; top: 0; transform: translateX(-50%); }
+.aikajana__asteikko span:first-child { transform: none; }
+.aikajana__asteikko span:last-child { transform: translateX(-100%); }
 .aikajana { position: relative; height: 10px; margin-top: 4px; border-radius: 3px; background: #f1f1ed; }
 .aikajana__tunti { position: absolute; top: 0; bottom: 0; width: 1px; background: #e2e2dc; }
 .aikajana__tyoaika { position: absolute; top: 0; bottom: 0; background: #dfe9f6; border-radius: 3px; }

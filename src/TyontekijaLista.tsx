@@ -46,6 +46,8 @@ export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }
   const pituus = rajat.loppu - rajat.alku;
   const kohta = (kello: string) => ((minuuteiksi(kello) - rajat.alku) / pituus) * 100;
   const tunnit = Array.from({ length: pituus / 60 - 1 }, (_, i) => rajat.alku + (i + 1) * 60);
+  const askel = pituus > 8 * 60 ? 120 : 60;
+  const asteikko = Array.from({ length: Math.floor(pituus / askel) + 1 }, (_, i) => rajat.alku + i * askel);
 
   const maarat = Object.fromEntries(
     JARJESTYS.map((s) => [s, tyontekijat.filter((t) => t.status === s).length]),
@@ -88,9 +90,13 @@ export default function TyontekijaLista({ tyontekijat, kohteet, nytMin, onAvaa }
         ))}
       </div>
 
+      {/* Tuntiasteikko: joka toinen tunti, lyhyellä päivällä joka tunti. */}
       <div className="aikajana__asteikko" aria-hidden="true">
-        <span>{kelloksi(rajat.alku).slice(0, 2)}</span>
-        <span>{kelloksi(rajat.loppu).slice(0, 2)}</span>
+        {asteikko.map((m) => (
+          <span key={m} style={{ left: `${((m - rajat.alku) / pituus) * 100}%` }}>
+            {kelloksi(m).slice(0, 2)}
+          </span>
+        ))}
       </div>
 
       <ul className="tyontekijat__rivit">
