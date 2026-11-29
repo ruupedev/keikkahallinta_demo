@@ -292,19 +292,54 @@ h1 { font-size: 1.6rem; margin: 0; }
 .aikatila--pian { color: #1b4f91; }
 .aikatila--myohassa { color: #a3201c; }
 
-/* Valmiit: tiivis yhden rivin kortti, haaleampi pohja */
-.kortit--valmiit { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
-.kortti--valmis {
-  flex-direction: row;
-  align-items: baseline;
-  gap: 12px;
-  padding: 8px 14px;
-  background: #f8f8f5;
-  color: var(--heikko);
+/* Kohderivit: Odottaa, Käynnissä, Valmis. Aika | osoite | lemmikit | tekijä | aikatila */
+.rivit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--pinta);
+  border: 1px solid var(--reuna);
+  border-radius: 10px;
+  overflow: hidden;
 }
-.kortti--valmis .kortti__aika { font-size: 0.9rem; font-weight: 600; }
-.kortti__valmis-osoite { flex: 1; min-width: 0; color: #1d1d1f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kortti__valmis-tekija { font-size: 0.85rem; white-space: nowrap; }
+.rivi {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1.6fr) 120px minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--reuna);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.rivi:first-child { border-top: none; }
+.rivi:hover { background: #f8f8f5; }
+.rivi:focus-visible { outline: 3px solid #1b4f91; outline-offset: -3px; }
+.rivi__aika { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rivi__osoite, .rivi__tekija { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rivi__osoite .heikko { font-size: 0.82rem; }
+.rivi__tila { text-align: right; font-size: 0.82rem; }
+.rivi .aikatila { margin-top: 0; }
+.rivi--valmis { color: var(--heikko); }
+.rivi--valmis .rivi__aika, .rivi--valmis strong { font-weight: 600; }
+/* Kapealla näytöllä rivi kahdelle riville: aika + tila, osoite, tekijä + lemmikit */
+@media (max-width: 640px) {
+  .rivi {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "aika tila" "osoite osoite" "tekija lemmikit";
+    gap: 2px 10px;
+  }
+  .rivi__aika { grid-area: aika; }
+  .rivi__tila { grid-area: tila; }
+  .rivi__osoite { grid-area: osoite; }
+  .rivi__tekija { grid-area: tekija; font-size: 0.85rem; }
+  .rivi__lemmikit { grid-area: lemmikit; justify-self: end; }
+}
+/* Valmis-ryhmä kokoon taitettuna: otsikko toimii avaajana */
+.ryhma--valmis summary { cursor: pointer; list-style: none; }
+.ryhma--valmis summary::-webkit-details-marker { display: none; }
+.ryhma--valmis summary h2::before { content: "▸"; font-size: 0.8rem; color: var(--heikko); }
+.ryhma--valmis[open] summary h2::before { content: "▾"; }
 .tekija--puuttuu { color: var(--varoitus); }
 
 /* Ilman tekijää: korostetaan alaosa */

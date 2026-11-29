@@ -1,5 +1,5 @@
-// Kohdekortti: yläosa kertoo kohteesta, alaosa tekijästä. Klikkaus avaa kohdepaneelin.
-// Valmis kohde näytetään tiiviinä yhden rivin korttina, koska siihen ei enää tarvitse tarttua.
+// Kohdekortti "Vaatii huomiota" -ryhmään: yläosa kertoo kohteesta, alaosa tekijästä.
+// Klikkaus avaa kohdepaneelin. Muut kohteet näytetään riveinä (KohdeRivi).
 
 import { aikaTila, loppuaika, tanaanPvm } from "./aika";
 import type { Kohde, Tyontekija } from "./types";
@@ -14,7 +14,6 @@ interface Props {
 
 export default function KohdeKortti({ kohde, tekija, nytMin, sopivia, onAvaa }: Props) {
   const ilmanTekijaa = kohde.tekija_id === null;
-  const valmis = kohde.status === "Valmis";
   const aika = `${kohde.kello}–${loppuaika(kohde.kello, kohde.kesto)}`;
   const tekijaNimi = ilmanTekijaa ? "Ilman tekijää" : (tekija?.nimi ?? "Tuntematon");
   // Aikasuhde vain tämän päivän kohteille.
@@ -32,16 +31,6 @@ export default function KohdeKortti({ kohde, tekija, nytMin, sopivia, onAvaa }: 
       }
     },
   };
-
-  if (valmis) {
-    return (
-      <article className="kortti kortti--valittava kortti--valmis" {...yhteiset}>
-        <span className="kortti__aika">{aika}</span>
-        <span className="kortti__valmis-osoite">{kohde.osoite}</span>
-        <span className="kortti__valmis-tekija">{tekijaNimi}</span>
-      </article>
-    );
-  }
 
   return (
     <article className={`kortti kortti--valittava ${ilmanTekijaa ? "kortti--ilman" : ""}`} {...yhteiset}>

@@ -10,7 +10,7 @@ Selaimessa toimiva minidemo siivousyrityksen työnjohtajalle: päivän kohteet, 
 - Otsikossa päivä ja demon kello (kiinteä 8:15, ks. [Kesken / rajaukset](#kesken--rajaukset)).
 - **Kokeile näin** -ohje: demon pääpolku kolmessa vaiheessa. Sulkeminen muistetaan selaimeen, ja otsikon *Näytä ohje* tuo sen takaisin.
 - **Vaatii huomiota** ylimpänä: odottavat kohteet ilman tekijää tai myöhässä. Kortti kertoo, montako tekijää sopisi, tai ettei ketään sovi (silloin seuraava askel on uudelleenajoitus). Kun kaikki on hoidettu, ryhmä kertoo sen.
-- Muut kohteet ryhmiteltyinä: **Odottaa**, **Käynnissä**, **Valmis**. Kortilla näkyy aikatieto vain, kun siitä on hyötyä: "Alkaa 15 min päästä" (alle tunti), "Myöhässä", tai käynnissä olevalla "1 h 45 min jäljellä". Valmiit näkyvät tiiviinä yhden rivin kortteina.
+- Muut kohteet tiiviinä riveinä aikajärjestyksessä: **Odottaa**, **Käynnissä** ja **Valmis** (oletuksena kiinni). Rivillä aika, osoite, lemmikit, tekijä ja aikatieto silloin, kun siitä on hyötyä: "Alkaa 15 min päästä" (alle tunti), "Myöhässä", tai käynnissä olevalla "1 h 45 min jäljellä". Kortit on varattu poikkeuksille, jotta ne erottuvat ja sivu pysyy lyhyenä.
 - **Työntekijät** sivupalkissa, tehty kestämään kymmeniä tekijöitä: haku nimellä (Enter avaa ensimmäisen osuman), suodatus statuksen mukaan (Töissä / Vapaa / Sairas, määrät näkyvissä) ja tiivis rivi, jossa päivän aikajana: työaika, keikat statuksen väreillä ja punainen viiva demon kellonajan kohdalla. Pitkä lista vierittyy omassa laatikossaan.
 - **Nollaa demo** palauttaa esimerkkidatan alkutilaan.
 

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DEMO_KELLO, nytMinuutteina, vaatiiHuomiota } from "./aika";
 import { ApiVirhe, asetaTekija, haeKohteet, haeTyontekijat, nollaaDemo } from "./api";
 import KohdeKortti from "./KohdeKortti";
+import KohdeRivi from "./KohdeRivi";
 import KohdePaneeli from "./KohdePaneeli";
 import KokeileOhje, { muistaOhjeSuljettu, ohjeSuljettu } from "./KokeileOhje";
 import { arvioiSijaiset } from "./sijaiset";
@@ -192,19 +193,42 @@ export default function App() {
                     )}
                   </section>
                   {STATUKSET.map((status) => {
-                    const ryhma = kohteet.filter((k) => k.status === status && !vaatiiHuomiota(k, nytMin));
+                    const ryhma = kohteet
+                      .filter((k) => k.status === status && !vaatiiHuomiota(k, nytMin))
+                      .sort((a, b) => a.kello.localeCompare(b.kello));
+                    const rivit = (
+                      <ul className="rivit">
+                        {ryhma.map((k) => (
+                          <KohdeRivi
+                            key={k.id}
+                            kohde={k}
+                            tekija={tekija(k.tekija_id)}
+                            nytMin={nytMin}
+                            onAvaa={() => avaaKohde(k.id)}
+                          />
+                        ))}
+                      </ul>
+                    );
+                    const otsikko = (
+                      <>
+                        {status} <span className="ryhma__maara">{ryhma.length}</span>
+                      </>
+                    );
+                    // Valmiit ovat oletuksena kiinni: niihin ei enää tarvitse tarttua.
+                    if (status === "Valmis") {
+                      return (
+                        <details key={status} className="ryhma ryhma--valmis">
+                          <summary>
+                            <h2>{otsikko}</h2>
+                          </summary>
+                          {ryhma.length === 0 ? <p className="ryhma__tyhja">Ei kohteita.</p> : rivit}
+                        </details>
+                      );
+                    }
                     return (
                       <section key={status} className="ryhma">
-                        <h2>
-                          {status} <span className="ryhma__maara">{ryhma.length}</span>
-                        </h2>
-                        {ryhma.length === 0 ? (
-                          <p className="ryhma__tyhja">Ei kohteita.</p>
-                        ) : (
-                          <div className={status === "Valmis" ? "kortit kortit--valmiit" : "kortit"}>
-                            {ryhma.map(kortti)}
-                          </div>
-                        )}
+                        <h2>{otsikko}</h2>
+                        {ryhma.length === 0 ? <p className="ryhma__tyhja">Ei kohteita.</p> : rivit}
                       </section>
                     );
                   })}
