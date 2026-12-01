@@ -29,6 +29,7 @@ Käytettävyyttä testattiin kehityksen aikana käyttämällä demoa selaimessa.
 
 - **Reittisuunnittelu karttapalvelulla** (esim. Google Maps API): todellinen siirtymäaika kohteiden välillä nykyisen kiinteän 30 minuutin sijaan ja päivän keikkojen järjestäminen järkeviksi reiteiksi.
 - **Toistuvat siivoukset** (esim. joka toinen viikko).
+- Käyttöliittymää voisi vielä selkeyttää ja viimeistellä, etenkin dialogeja (esim. Lisää kohde).
 - Demo on tehty tietokoneen selaimelle. Puhelimella se toimii, mutta käyttöä ei ole vielä optimoitu.
 - Kohteen tilaa ei voi vaihtaa käyttöliittymästä, eikä kirjautumista ole. Kaikki rajaukset: [TECHNICAL-README.md](TECHNICAL-README.md#kesken--rajaukset).
 
