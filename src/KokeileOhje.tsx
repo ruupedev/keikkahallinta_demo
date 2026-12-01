@@ -32,16 +32,13 @@ export default function KokeileOhje({ onSulje }: { onSulje: () => void }) {
       </div>
       <ol>
         <li>
-          Klikkaa työntekijälistasta <strong>Elli Esimerkkiä</strong> ja merkitse hänet sairaaksi tälle päivälle. Hänen
-          kolme kohdettaan vapautuvat.
+          Avaa <strong>Pilottipolku 1</strong> ja valitse vihreä sijainen.
         </li>
         <li>
-          Vapautuneet kohteet nousevat ryhmään <strong>Vaatii huomiota</strong>. Avaa kohde ja valitse vihreä
-          sijainen.
+          Avaa <strong>Viimeistelykatu 7</strong>. Kukaan ei sovi, joten ehdota asiakkaalle uutta aikaa.
         </li>
         <li>
-          Avaa <strong>Viimeistelykatu 7</strong>. Kukaan ei sovi, joten ehdota asiakkaalle uutta aikaa
-          tekstiviestillä.
+          Merkitse <strong>Elli Esimerkki</strong> sairaaksi ja aseta hänen kohteilleen sijaiset.
         </li>
       </ol>
       <p className="ohje__nollaa">Nollaa demo palauttaa kaiken alkutilaan.</p>

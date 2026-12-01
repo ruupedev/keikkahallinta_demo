@@ -120,7 +120,6 @@ Työntekijän status lasketaan päivälle: **Sairas**, jos poissaolo osuu päiv�
 - **Backendin reitit** testattiin paikallista Postgresia vasten:
   - onnistuneet tallennukset ja virheelliset syötteet
   - vanhentuneet tiedot (esim. tekijä ehti varautua)
-  - kaksi samanaikaista asetusta samalle tekijälle: vain toinen menee läpi
   - varaushaku eri kirjoitusasuilla ja peruutuksen rajat: käynnissä oleva kohde (409), olematon (404), virheellinen tunniste (400)
 - **Käyttöliittymä** tarkistettiin käsin ja kuvakaappauksin:
   - kaikki ikkunat 1366×768- ja 1440×900-näytöillä (ei vieritystä)
@@ -140,7 +139,7 @@ Työntekijän status lasketaan päivälle: **Sairas**, jos poissaolo osuu päiv�
 - Asiakkaita ei ole omana taulunaan: asiakastiedot ovat kohteilla, ja asiakashaku etsii niistä.
 - Esimerkkidata luodaan uudelleen joka päivä, joten tuleville päiville lisätyt kohteet häviävät päivän vaihtuessa.
 - Ei kirjautumista eikä käyttöoikeuksia. Kuka tahansa linkin saanut voi muokata demoa.
-- Puhelimella pisimpiä ikkunoita joutuu vierittämään.
+- Demo on tehty tietokoneen selaimelle. Puhelimella se toimii, mutta käyttöä ei ole vielä optimoitu (esim. pisimpiä ikkunoita joutuu vierittämään).
 - Siirtymäaika on kiinteä 30 min osoitteesta riippumatta. Oikeasti se riippuisi välimatkasta (esim. kartta-API). Uuden kohteen vapaissa ajoissa siirtymä vaaditaan aina, koska osoitetta ei vielä käytetä laskennassa. Tallennus tarkistaa sen osoitteen kanssa.
 - Kotisiivouksen jatkokehitys: **toistuvat siivoukset** (joka viikko tai joka toinen viikko) ja **sama siivooja samalle asiakkaalle**. Jälkimmäinen olisi myös hyvä lisäkriteeri sijaisen valinnassa: ensin tekijä, joka on käynyt asiakkaalla ennenkin.
 - Jatkokehitys isommalle porukalle: oma **Työntekijät-näkymä aikajanana** (rivit = tekijät, vaakasuunnassa kellonaika, palkit = kohteet), jossa vapaat aukot näkyvät koko päivältä kerralla. Sivupalkin aikajana on tämän pienoisversio, ja nykyinen rivinäkymä jäisi sen rinnalle puhelimelle, jossa aikajana ei mahdu.
